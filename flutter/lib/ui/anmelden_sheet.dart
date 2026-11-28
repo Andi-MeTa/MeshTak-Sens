@@ -1,16 +1,28 @@
 // Anmelden mit dem NFC-Chip „Person“. Angenommen werden nur Personen mit dem Merkmal Atemschutzgeräteträger (AGT).
 // Ein Chip „Atemschutzgerät“ stellt Gerätenummer, Modell und Flasche des Simulators ein.
 // Ohne Chip: „Üben ohne Chip“ mit einem Namen von Hand.
+// Chips werden auch ohne dieses Fenster gelesen (Hauptbildschirm); solange es offen ist, gehen Scans hierher.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
-import '../nfc/chip.dart';
+import '../nfc/anwenden.dart';
 import '../nfc/leser.dart';
 import 'hinweis.dart';
 import 'theme.dart';
 
-Future<void> zeigeAnmelden(BuildContext context) =>
-    showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => const AnmeldenSheet());
+/// true, solange das Fenster offen ist – dann wertet der Hauptbildschirm Scans nicht aus
+bool anmeldenOffen = false;
+
+Future<void> zeigeAnmelden(BuildContext context) async {
+  anmeldenOffen = true;
+  try {
+    await showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => const AnmeldenSheet());
+  } finally {
+    anmeldenOffen = false;
+  }
+}
 
 class AnmeldenSheet extends StatefulWidget {
   const AnmeldenSheet({super.key});
@@ -25,56 +37,40 @@ class _AnmeldenSheetState extends State<AnmeldenSheet> {
   bool _ohneChip = false;
   final _name = TextEditingController();
 
+  StreamSubscription<Scan>? _sub;
+
   @override
   void initState() {
     super.initState();
+    _sub = NfcDauer.instance.scans.listen(_gescannt);
     _starten();
   }
 
   Future<void> _starten() async {
-    final ok = await NfcLeser.verfuegbar();
-    if (!mounted) return;
-    setState(() => _nfc = ok);
-    if (ok) await NfcLeser.start((s) => WidgetsBinding.instance.addPostFrameCallback((_) => _gescannt(s)));
+    await NfcDauer.instance.starten();
+    if (mounted) setState(() => _nfc = NfcDauer.instance.verfuegbar);
   }
 
   @override
   void dispose() {
-    NfcLeser.stop();
+    _sub?.cancel();
     _name.dispose();
     super.dispose();
   }
 
-  void _zeige(String t, {bool fehler = false}) => setState(() {
-        _meldung = t;
-        _fehler = fehler;
-      });
-
   void _gescannt(Scan s) {
     if (!mounted) return;
-    final c = s.chip;
-    switch (c) {
-      case PersonChip() when c.agt:
-        geraet.anmelden(c.name.isEmpty ? 'ohne Namen' : c.name, chipId: c.id);
-        zeigeHinweis('${geraet.person} ist angemeldet – das Gerät sendet jetzt.');
-        Navigator.pop(context);
-      case PersonChip():
-        _zeige('${c.name.isEmpty ? 'Diese Person' : c.name} ist nicht als Atemschutzgeräteträger eingetragen. Anmelden geht nur mit dem Merkmal „Atemschutzgeräteträger“ auf dem Chip.', fehler: true);
-      case GeraetChip():
-        if (geraet.angemeldet) {
-          _zeige('Gerät wechseln geht erst nach dem Abmelden.', fehler: true);
-          return;
-        }
-        if (c.nr.isNotEmpty) geraet.geraet = c.nr;
-        geraet.modell = c.modell;
-        if (c.flasche != null) geraet.setzeFlasche(c.flasche!);
-        einstellungenSpeichern();
-        _zeige('Geräte-Chip übernommen: ${geraet.geraet}${c.modell.isEmpty ? '' : ', ${c.modell}'}, Flasche ${geraet.flasche.text}. Jetzt den Personen-Chip scannen.');
-      case UnbekannterChip():
-        _zeige('Das ist kein Personen-Chip (Art „${c.art}“).', fehler: true);
-      case null:
-        _zeige(s.fehler ?? 'Chip nicht lesbar.', fehler: true);
+    final e = chipAnwenden(s, geraet);
+    if (e.geraetGeaendert) einstellungenSpeichern();
+    if (e.angemeldet) {
+      zeigeHinweis(e.text);
+      Navigator.pop(context);
+      return;
     }
+    setState(() {
+      _meldung = e.text;
+      _fehler = e.fehler;
+    });
   }
 
   void _ohneChipAnmelden() {

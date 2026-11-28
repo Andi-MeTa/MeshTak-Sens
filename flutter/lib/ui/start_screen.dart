@@ -1,8 +1,12 @@
 // Hauptbildschirm: Zustände, Warnungen, Manometer zum Drehen, Atmen an/aus, Belastung.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app.dart';
+import '../nfc/anwenden.dart';
+import '../nfc/leser.dart';
 import '../pa/atmung.dart';
 import 'anmelden_sheet.dart';
 import 'einstellungen_screen.dart';
@@ -20,16 +24,29 @@ class StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<StartScreen> {
+  StreamSubscription<Scan>? _nfc;
+
   @override
   void initState() {
     super.initState();
     geraet.addListener(_wach);
+    // Chips immer lesen, solange Sens offen ist – nicht erst im Fenster „Anmelden“
+    _nfc = NfcDauer.instance.scans.listen(_chip);
+    NfcDauer.instance.starten();
   }
 
   @override
   void dispose() {
     geraet.removeListener(_wach);
+    _nfc?.cancel();
     super.dispose();
+  }
+
+  void _chip(Scan s) {
+    if (anmeldenOffen || !mounted) return;
+    final e = chipAnwenden(s, geraet);
+    if (e.geraetGeaendert) einstellungenSpeichern();
+    zeigeHinweis(e.text, dauer: Duration(seconds: e.fehler ? 8 : 5));
   }
 
   // Bildschirm bleibt an, solange jemand angemeldet ist (wie ein Gerät im Einsatz)
