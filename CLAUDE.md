@@ -1,0 +1,78 @@
+# MeshTAK-Sens – Hinweise für die Weiterentwicklung (zuerst lesen)
+
+Privates Open-Source-Projekt (unkommerziell), Schwester-App von MeshTAK (Repo `Andi-MeTa/MeshTak`).
+Sens simuliert einen **Pressluftatmer** (Atemschutzgerät): Druck am Manometer, Veratmung im Zeitraffer,
+Restdruckwarnung bei 55 bar. Es meldet Druck, Rückzug und ein Lebenszeichen über **Meshtastic (Kanal 7)** an die
+Atemschutzüberwachung in MeshTAK. Anmelden mit dem NFC-Chip „Person“ (nur Atemschutzgeräteträger).
+Der Nutzer baut nicht selbst: Jede Änderung wird über GitHub Actions gebaut, er lädt die APK aus dem Release.
+
+## Wo was liegt
+
+```
+flutter/                 die App (Flutter, nur Android)
+  lib/main.dart          Start
+  lib/app.dart           globale Objekte (funk, geraet, signal), Einstellungen speichern, Takt jede Sekunde
+  lib/protokoll.dart     kleines Funk-Protokoll zum Nachsehen
+  lib/pa/                KERN – das simulierte Gerät, ohne Oberfläche (testbar):
+                         format (Funkformat TZA1: Zeilen P, Q, B), atmung (Veratmung, Belastung, Zeitraffer,
+                         Restdruck 55 bar), flasche (Flaschen 1x6.8/300 …), geraet (Zustand, Meldungen,
+                         Wiederholen bis Q, Lebenszeichen, „Verbindung verloren“, Befehle),
+                         signal_android (Töne/Vibration über Kanal „sens/signal“)
+  lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
+                         funk (Kanal 7 „MTAK-PA“ hart einrichten, Senden mit 2,5 s Abstand, Empfang)
+  lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät), leser (nfc_manager, Android)
+  lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
+                         status_kopf (Warnungen + Kacheln Träger/Funk/Überwachung), anmelden_sheet (NFC-Chip,
+                         „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
+                         hinweis (Hinweis-Streifen unter der Titelleiste)
+  test/                  format_test (Funkformat), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
+                         Restdruck, Lebenszeichen, Wiederholen, Verbindung verloren, Befehle),
+                         bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung)
+  tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur)
+docs/                    funkformat.md (Kurzfassung), entscheidungen.md
+keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
+```
+
+## Regeln
+
+- **Sprache:** Oberfläche, Kommentare, Commits und Antworten auf Deutsch. Kurze, klare Sätze. Andi ist Anfänger.
+- **Formate gehören MeshTak:** Funkformat = `docs/atemschutz-funk.md`, Chip-Format = `docs/nfc-format.md` im
+  MeshTak-Repo. Sens richtet sich danach und ändert sie nie allein. Änderung nötig → im MeshTak-Repo abstimmen,
+  dann `lib/pa/format.dart` bzw. `lib/nfc/chip.dart` und `docs/funkformat.md` hier anpassen, Test in `test/`.
+- **Funk ist knapp:** nur Kanal 7, eine Zeile ≤ 200 Byte, 2,5 s Abstand. Kein Matrix, keine Lagedaten.
+- **Design:** „Vorsorge beginnt zu Hause“ – Farben/Bausteine nur aus `lib/ui/theme.dart`. Kein Text auf Orange
+  außer Navy, Bedeutung nie nur über Farbe (Warnungen immer mit Symbol und Text). Abbrechen/Bestätigen mit
+  `AbbrechenKnopf`/`OkKnopf`. Hinweise mit `zeigeHinweis()` (Streifen oben), nie SnackBar.
+- **Knopf-Farben:** Bei `FilledButton` mit eigener Farbe die Schrift-/Symbolfarbe ausdrücklich setzen – das Thema
+  setzt sonst Navy durch (gesehen mit Flutter 3.50).
+- **Gerät-Logik ohne Oberfläche:** Alles Zeitabhängige in `lib/pa/geraet.dart` mit austauschbarer Uhr, damit Tests
+  Minuten in Sekunden durchspielen.
+- **Dateigröße:** unter ca. 400 Zeilen halten.
+
+## Bauen und prüfen
+
+- Push mit Änderung unter `flutter/` → GitHub Actions (`.github/workflows/flutter.yml`): Zweig nur prüfen
+  (`flutter analyze`, `flutter test`), **main** zusätzlich APK → Release **sens-aktuell**.
+- APK für einen Zweig nur, wenn Andi sie ausprobieren soll: „[apk]“ in die Commit-Nachricht (Release
+  **sens-<zweig>**, eigene App-Kennung „Sens <Zweig>“). Gelöschter Zweig → `release-cleanup.yml` löscht das Release.
+- Nach dem Build: Analyse (nur „info“ erlaubt), Testanzahl, und dass das Release den neuen Stand nennt.
+
+## Sparsam bauen (Pflicht – Andi zahlt die Actions-Minuten selbst)
+
+- Erst lokal prüfen, dann pushen (Flutter lässt sich in der Entwicklungsumgebung nach `/tmp/flutter` klonen).
+- Wenige Pushes, Arbeit sammeln. Reine Doku-Änderungen bauen nichts.
+- Keine APK für Zweige ohne Grund, kein `upload-artifact`, keine macOS-/Windows-Läufe.
+- Scheitern Läufe nach 1–3 Sekunden ohne einen Schritt, sind meist die Minuten aufgebraucht: nicht neu starten,
+  Andi Bescheid geben.
+
+## Arbeitsweise
+
+- Ein Chat = ein Zweig = ein Thema. Fertig → Pull Request nach `main`, Prüfung grün.
+- Entscheidungen mit einem Satz in `docs/entscheidungen.md` festhalten (neueste oben).
+
+## Abschluss – vor jedem Push prüfen
+
+1. Stimmt „Wo was liegt“ oben noch?
+2. Funk- oder Chip-Format berührt → mit MeshTak abgestimmt, `docs/funkformat.md` und Test angepasst?
+3. Grundsätzliche Entscheidung → ein Satz in `docs/entscheidungen.md`.
+4. Im Commit bzw. Pull Request sagen, welche Doku angepasst wurde.

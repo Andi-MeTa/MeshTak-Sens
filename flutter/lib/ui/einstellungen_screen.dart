@@ -1,0 +1,86 @@
+// Einstellungen: Gerätenummer, Flasche, Zeitraffer, Warntöne.
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../pa/atmung.dart';
+import '../pa/flasche.dart';
+import '../pa/format.dart';
+import 'theme.dart';
+
+class EinstellungenScreen extends StatefulWidget {
+  const EinstellungenScreen({super.key});
+  @override
+  State<EinstellungenScreen> createState() => _EinstellungenScreenState();
+}
+
+class _EinstellungenScreenState extends State<EinstellungenScreen> {
+  late final _nr = TextEditingController(text: geraet.geraet);
+
+  @override
+  void dispose() {
+    _nr.dispose();
+    super.dispose();
+  }
+
+  void _aendern(VoidCallback f) {
+    setState(f);
+    einstellungenSpeichern();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = geraet;
+    final flaschen = {...Flasche.liste, g.flasche}.toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Einstellungen')),
+      body: Lesebreite(
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          const SectionLabel('Gerät'),
+          TextField(
+            controller: _nr,
+            enabled: !g.angemeldet,
+            decoration: InputDecoration(
+              labelText: 'Gerätenummer',
+              helperText: g.angemeldet ? 'Ändern geht erst nach dem Abmelden.' : 'Wie auf dem Geräte-Chip, z. B. PA-0815. Am einfachsten: Geräte-Chip scannen.',
+            ),
+            onChanged: (v) {
+              final n = geraeteNr(v);
+              if (n.isNotEmpty) _aendern(() => g.geraet = n);
+            },
+          ),
+          if (g.modell.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Modell: ${g.modell}', style: const TextStyle(color: ink))),
+          const SectionLabel('Flasche'),
+          DropdownButtonFormField<Flasche>(
+            initialValue: g.flasche,
+            items: [for (final f in flaschen) DropdownMenuItem(value: f, child: Text('${f.text} (${f.luft.round()} l Luft)'))],
+            onChanged: g.angemeldet ? null : (f) => _aendern(() => g.setzeFlasche(f!)),
+          ),
+          const SectionLabel('Zeitraffer'),
+          SegmentedButton<int>(
+            segments: [for (final z in zeitrafferStufen) ButtonSegment(value: z, label: Text(z == 1 ? 'Echt' : '$z×'))],
+            selected: {g.zeitraffer},
+            onSelectionChanged: (s) => _aendern(() => g.zeitraffer = s.first),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Mit ${g.zeitraffer == 1 ? 'Echtzeit' : '${g.zeitraffer}× Zeitraffer'} hält eine volle Flasche bei mittlerer Belastung '
+            'rund ${((sekundenBis(g.flasche.bar.toDouble(), restdruck, g.flasche, Belastung.mittel, g.zeitraffer) ?? 0) / 60).round()} Minuten bis zur Restdruckwarnung.',
+            style: const TextStyle(color: muted),
+          ),
+          const SectionLabel('Töne'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Warntöne'),
+            subtitle: const Text('Restdruck, Verbindung verloren, Rückzug befohlen. Für leise Vorführungen ausschalten.'),
+            value: signal.ton,
+            onChanged: (v) => _aendern(() => signal.ton = v),
+          ),
+          const SectionLabel('Funk'),
+          const Text('Kanal 7 „MTAK-PA“ mit Standardschlüssel. Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '
+              'bei 55 bar „Rückzug“. Die Überwachung bestätigt jede Meldung. Fehlt die Bestätigung 2,5 Minuten lang, piept das Gerät „Verbindung verloren“.',
+              style: TextStyle(color: ink)),
+        ]),
+      ),
+    );
+  }
+}

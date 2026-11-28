@@ -1,0 +1,84 @@
+name: Sens bauen
+
+# Sparsam bauen (Andi zahlt die Actions-Minuten selbst, siehe CLAUDE.md → „Sparsam bauen“):
+# - Zweige: bei jedem Push nur prüfen (flutter analyze + flutter test, ca. 3 Minuten), keine APK.
+#   APK für einen Zweig nur von Hand („Run workflow“) oder mit „[apk]“ in der Commit-Nachricht.
+# - main: prüfen + APK (32 und 64 Bit) → Release „sens-aktuell“.
+# - Nur Doku geändert (nichts unter flutter/) → kein Lauf.
+on:
+  push:
+    branches: ['**']
+    paths: ['flutter/**', '.github/workflows/flutter.yml']
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: 'Android-APK bauen (Release sens-aktuell bzw. sens-<zweig>)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+# neuer Push auf denselben Zweig bricht den laufenden Lauf ab
+concurrency:
+  group: sens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter
+    env:
+      APK: ${{ (github.event_name == 'push' && (github.ref_name == 'main' || contains(github.event.head_commit.message, '[apk]'))) || (github.event_name == 'workflow_dispatch' && inputs.apk) }}
+      ZIEL: ${{ github.ref_name == 'main' && 'android-arm,android-arm64' || 'android-arm64' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: env.APK == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Plattform-Ordner erzeugen
+        run: |
+          flutter create --project-name meshtak_sens --org de.tzx --platforms android .
+          rm -f test/widget_test.dart
+          python3 tool/patch_platforms.py
+      - name: Abhängigkeiten
+        run: flutter pub get
+      - name: Code prüfen
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Tests
+        run: flutter test
+      - name: Gradle-Zwischenspeicher
+        if: env.APK == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ hashFiles('flutter/pubspec.yaml', 'flutter/tool/patch_platforms.py') }}
+          restore-keys: gradle-v1-
+      - name: APK bauen
+        if: env.APK == 'true'
+        run: |
+          mkdir -p ~/.gradle && grep -q '^org.gradle.caching' ~/.gradle/gradle.properties 2>/dev/null || echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
+          flutter build apk --release --target-platform "$ZIEL" --dart-define=SENS_BUILD=${{ github.run_number }}-${GITHUB_SHA::7}
+          cp build/app/outputs/flutter-apk/app-release.apk ../MeshTAK-Sens.apk
+      # Kein upload-artifact: die APK liegt im Release.
+      - name: Als Release bereitstellen
+        if: env.APK == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" = "main" ]; then TAG=sens-aktuell; TITLE="MeshTAK-Sens – aktuelle Testversion"; else TAG="sens-${BRANCH//\//-}"; TITLE="MeshTAK-Sens – Testversion Zweig $BRANCH"; fi
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" MeshTAK-Sens.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "Automatisch gebaut aus Stand ${GITHUB_SHA::7} (Zweig $BRANCH). Auf dem Handy MeshTAK-Sens.apk antippen und installieren." --prerelease
