@@ -53,19 +53,21 @@ class MainActivity : FlutterActivity() {{
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sens/signal").setMethodCallHandler {{ call, result ->
             try {{
                 // restdruck: hoher Warnton wie die Pfeife am Pressluftatmer; verbindung: drei tiefe Pieptöne;
-                // rueckzug: Alarmton (Rückzug von der Überwachung befohlen)
+                // rueckzug: Alarmton (Rückzug von der Überwachung befohlen); funk: zwei Fehlertöne (Funkgerät getrennt)
                 val art = call.argument<String>("art") ?: "restdruck"
                 val tg = ToneGenerator(AudioManager.STREAM_ALARM, 100)
                 val h = Handler(Looper.getMainLooper())
                 when (art) {{
                     "verbindung" -> for (i in 0..2) h.postDelayed({{ tg.startTone(ToneGenerator.TONE_CDMA_LOW_L, 250) }}, i * 400L)
                     "rueckzug" -> tg.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 2500)
+                    "funk" -> for (i in 0..1) h.postDelayed({{ tg.startTone(ToneGenerator.TONE_SUP_ERROR, 600) }}, i * 900L)
                     else -> tg.startTone(ToneGenerator.TONE_CDMA_HIGH_L, 1500)
                 }}
                 h.postDelayed({{ tg.release() }}, 3000)
                 val pattern = when (art) {{
                     "verbindung" -> longArrayOf(0, 200, 200, 200, 200, 200)
                     "rueckzug" -> longArrayOf(0, 700, 200, 700, 200, 700)
+                    "funk" -> longArrayOf(0, 500, 400, 500)
                     else -> longArrayOf(0, 1200)
                 }}
                 val vib: Vibrator = if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator

@@ -193,6 +193,30 @@ void main() {
     expect(g.rueckzugBefohlen, isFalse);
   });
 
+  test('Rückzug befohlen: Alarm alle 3 s bis „Verstanden“, Restdruckton schweigt solange, doppelte Zeile alarmiert nicht neu', () {
+    g.anmelden('Max');
+    bestaetigeAlles();
+    g.setzeDruck(50); // Restdruck
+    sig.r = 0;
+    g.empfangen('TZA1|B|PA-0815|R|261128T120010Z|ASÜ');
+    expect(sig.b, 1);
+    laufen(9);
+    expect(sig.b, 4); // nach 3, 6, 9 s wieder
+    expect(sig.r, 0);
+    // Funk wiederholt dieselbe Zeile: wieder mit R antworten, aber nicht neu alarmieren
+    funk.zeilen.clear();
+    g.rueckzugQuittieren();
+    g.empfangen('TZA1|B|PA-0815|R|261128T120010Z|ASÜ');
+    expect(g.rueckzugBefohlen, isFalse);
+    expect(funk.p.single.ereignis, PaEreignis.rueckzug);
+    laufen(6);
+    expect(sig.b, 4);
+    expect(sig.r, greaterThan(0)); // jetzt wieder der Restdruckton
+    // neuer Befehl (andere Zeit) alarmiert wieder
+    g.empfangen('TZA1|B|PA-0815|R|261128T120100Z|ASÜ');
+    expect(g.rueckzugBefohlen, isTrue);
+  });
+
   test('Abmelden sendet X und wiederholt bis Q, auch wenn niemand mehr angemeldet ist', () {
     g.anmelden('Max');
     bestaetigeAlles();

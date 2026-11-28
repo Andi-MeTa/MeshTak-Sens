@@ -1,4 +1,4 @@
-// Oben auf dem Hauptbildschirm: Warnungen (Rückzug, Verbindung verloren) und drei Zustände
+// Oben auf dem Hauptbildschirm: Warnungen (Funkgerät getrennt, Rückzug, Verbindung verloren) und drei Zustände
 // (Person, Funkgerät, Überwachung). Bedeutung immer mit Symbol und Text, nie nur über Farbe.
 import 'package:flutter/material.dart';
 
@@ -10,11 +10,19 @@ class Warnungen extends StatelessWidget {
   const Warnungen({super.key});
   // eigener Listener: als const-Widget baut es sonst nicht mit dem Bildschirm neu
   @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: geraet, builder: (context, _) => _warnungen());
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Listenable.merge([geraet, funk, funk.wieder]), builder: (context, _) => _warnungen());
 
   Widget _warnungen() {
     final g = geraet;
     return Column(children: [
+      if (funk.getrennt)
+        _Warnung(
+          icon: Icons.bluetooth_disabled,
+          titel: 'FUNKGERÄT GETRENNT',
+          text: 'Sens verbindet neu${funk.wieder.versuche > 0 ? ' (Versuch ${funk.wieder.versuche})' : ''}. Funkgerät an und in der Nähe? Bis dahin geht keine Meldung raus.',
+          knopf: 'Aufhören',
+          onKnopf: funk.trennen,
+        ),
       if (g.rueckzugBefohlen)
         _Warnung(
           icon: Icons.campaign,
@@ -107,8 +115,8 @@ class Zustaende extends StatelessWidget {
         child: _Kachel(
           icon: f.bereit ? Icons.cell_tower : Icons.bluetooth_disabled,
           titel: 'Funk',
-          text: f.verbunden ? f.zustand : 'Verbinden',
-          farbe: f.bereit ? green : f.verbunden ? muted : orange,
+          text: f.verbunden || f.getrennt ? f.zustand : 'Verbinden',
+          farbe: f.bereit ? green : f.getrennt ? red : f.verbunden ? muted : orange,
           onTap: onFunk,
         ),
       ),

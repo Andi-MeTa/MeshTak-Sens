@@ -19,20 +19,25 @@ flutter/                 die App (Flutter, nur Android)
                          Wiederholen bis Q, Lebenszeichen, „Verbindung verloren“, Befehle),
                          signal_android (Töne/Vibration über Kanal „sens/signal“)
   lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
-                         funk (Kanal 7 „MTAK-PA“ hart einrichten, Senden mit 2,5 s Abstand, Empfang)
+                         funk (Kanal 7 „MTAK-PA“ hart einrichten, Senden mit 2,5 s Abstand, Empfang),
+                         funk_log (Logdatei funk_log.jsonl: jedes Paket Handy ↔ Funkgerät als JSON-Zeile, Zählung
+                         „über Funk“), wiederverbinden (Funkgerät weg: Warnton, von selbst neu verbinden)
   lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät), leser (nfc_manager, Android;
                          NfcDauer liest, solange Sens im Vordergrund ist), anwenden (was ein Scan bewirkt)
   lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
                          status_kopf (Warnungen + Kacheln Träger/Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
-                         hinweis (Hinweis-Streifen unter der Titelleiste)
+                         hinweis (Hinweis-Streifen unter der Titelleiste),
+                         rueckzug_alarm (Rückzug befohlen: Vollbild rot blinkend über allem, bis „Verstanden“)
+  assets/icon/           App-Symbol (Vorschlag B „Funkwellen“), Vorlage docs/logo/sens-logo.svg
   test/                  format_test (Funkformat), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
                          Restdruck, Lebenszeichen, Wiederholen, Verbindung verloren, Befehle),
                          bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung),
                          chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
-                         symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml)
+                         symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),
+                         funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test
   tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur)
-docs/                    funkformat.md (Kurzfassung), entscheidungen.md
+docs/                    funkformat.md (Kurzfassung), entscheidungen.md, logo/sens-logo.svg
 keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
 ```
 

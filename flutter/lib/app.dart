@@ -1,6 +1,7 @@
 // Globale Objekte der App und Einstellungen (gespeichert auf dem Gerät).
 import 'dart:async';
 
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mesh/funk.dart';
@@ -27,6 +28,15 @@ Future<void> appStarten() async {
   await sp.setString('geraet', geraet.geraet);
   funk.zeilen.listen(geraet.empfangen);
   funk.hinweise.listen(zeigeHinweis);
+  funk.alarm = signal.funkGetrennt;
+  funk.merken = (id) => id == null ? sp.remove('funkgeraet') : sp.setString('funkgeraet', id);
+  funk.log.an = sp.getBool('funklog') ?? true;
+  try {
+    await funk.log.oeffnen(await getApplicationDocumentsDirectory());
+  } catch (_) {}
+  // zuletzt benutztes Funkgerät still wieder verbinden (im Hintergrund, blockiert den Start nicht)
+  final fg = sp.getString('funkgeraet');
+  if (fg != null) unawaited(funk.zuletztVerbinden(fg));
   _takt = Timer.periodic(const Duration(seconds: 1), (_) => geraet.tick());
 }
 
@@ -38,6 +48,7 @@ Future<void> einstellungenSpeichern() async {
   await sp.setString('belastung', geraet.belastung.name);
   await sp.setString('modell', geraet.modell);
   await sp.setBool('ton', signal.ton);
+  await sp.setBool('funklog', funk.log.an);
 }
 
 void appBeenden() => _takt?.cancel();

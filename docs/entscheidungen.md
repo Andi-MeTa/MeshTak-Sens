@@ -1,5 +1,9 @@
 # Entscheidungen (neueste oben)
 
+- 28.11.2026: Rückzug befohlen: Vollbild rot blinkend über jedem Bildschirm, Alarmton und Vibration alle 3 s, bis „Verstanden“; piept auch bei ausgeschalteten Warntönen. Dieselbe B-Zeile doppelt wird nur mit R beantwortet, nicht neu alarmiert.
+- 28.11.2026: Funkgerät getrennt: rote Warnung, Ton sofort und alle 2 Minuten, Sens verbindet von selbst neu (nach 3, 5, 10, 20 s, dann alle 30 s); nur „Trennen“ von Hand beendet das. Beim Start verbindet Sens still mit dem zuletzt benutzten Funkgerät.
+- 28.11.2026: Funk-Logdatei als JSON-Zeilen (funk_log.jsonl, 2 MB, eine alte Datei) mit allen Paketen Handy ↔ Funkgerät; Feld „funk“ trennt LoRa von reinem Bluetooth-Verkehr. Ab Werk an, teilen im Funk-Protokoll.
+- 28.11.2026: App-Symbol: Vorschlag B „Funkwellen“ (Mesh-Knoten mit Funkwellen, Rahmen wie MeshTAK).
 - 28.11.2026: NFC: Sens liest Personen- und Geräte-Chips immer, solange es offen ist (nicht nur im Fenster „Anmelden“) – so fängt nicht MeshTAK den Scan ab. Sens öffnet sich nie selbst durch einen Chip.
 - 28.11.2026: Manometer: Zahlen außen um die Striche, Zeiger endet innen – so überdeckt der Zeiger nie eine Zahl.
 - 28.11.2026: Budget: Auch main baut nach einem Merge keine APK mehr; die APK entsteht nur gesammelt per „Run workflow“ (Koordinator) oder „[apk]“ auf Andis Wunsch.

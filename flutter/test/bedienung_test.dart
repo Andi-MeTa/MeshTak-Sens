@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtak_sens/app.dart';
 import 'package:meshtak_sens/ui/manometer.dart';
+import 'package:meshtak_sens/ui/rueckzug_alarm.dart';
 import 'package:meshtak_sens/ui/start_screen.dart';
 import 'package:meshtak_sens/ui/theme.dart';
 
@@ -52,6 +53,24 @@ void main() {
     geraet.fuellen();
     await t.pump();
     expect(find.text('RESTDRUCK – RÜCKZUG'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Rückzug befohlen: Vollbild über jedem Bildschirm, weg erst mit „Verstanden“', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: buildTheme(), builder: (c, child) => RueckzugAlarm(child: child!), home: const StartScreen()));
+    expect(find.byType(RueckzugVollbild), findsNothing);
+    geraet.anmelden('Max');
+    geraet.empfangen('TZA1|B|${geraet.geraet}|R|261128T120010Z|ASÜ');
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(RueckzugVollbild), findsOneWidget);
+    expect(find.text('RÜCKZUG'), findsOneWidget);
+    await t.tap(find.text('Verstanden').last);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(RueckzugVollbild), findsNothing);
+    geraet.abmelden();
     expect(t.takeException(), isNull);
   });
 }

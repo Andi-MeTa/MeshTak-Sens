@@ -30,6 +30,8 @@ const druckMeldungFruehestens = Duration(seconds: 15);
 const verbindungVerlorenNach = Duration(seconds: 150);
 const restdruckTonAlle = Duration(seconds: 4);
 const verbindungTonAlle = Duration(seconds: 10);
+/// Rückzug befohlen: Alarm fast ohne Pause, bis der Träger „Verstanden“ drückt
+const rueckzugTonAlle = Duration(seconds: 3);
 
 class _Offen {
   final PaZeile zeile;
@@ -58,7 +60,8 @@ class PaGeraet extends ChangeNotifier {
   String? personId;
   int seq = 0;
   final _offen = <int, _Offen>{};
-  DateTime? _letzterTick, _letztesL, _letzteD, _letzteQ, _angemeldetSeit, _tonR, _tonV;
+  DateTime? _letzterTick, _letztesL, _letzteD, _letzteQ, _angemeldetSeit, _tonR, _tonV, _tonB;
+  DateTime? _letzterBefehl; // Zeit des zuletzt befolgten Rückzug-Befehls (gleiche Zeile doppelt = nur bestätigen)
   int _gemeldet = 0; // zuletzt gemeldeter Druck
   bool rueckzugBefohlen = false;
   bool verbindungVerloren = false;
@@ -153,8 +156,13 @@ class PaGeraet extends ChangeNotifier {
     if (b != null && b.geraet == geraet && angemeldet) {
       switch (b.befehl) {
         case PaBefehl.rueckzug:
-          rueckzugBefohlen = true;
-          signal?.rueckzugBefohlen();
+          // dieselbe Zeile noch einmal (Funk wiederholt): nur wieder mit R antworten, nicht neu alarmieren
+          if (b.zeit != _letzterBefehl) {
+            _letzterBefehl = b.zeit;
+            rueckzugBefohlen = true;
+            _tonB = uhr();
+            signal?.rueckzugBefohlen();
+          }
           _melden(PaEreignis.rueckzug);
         case PaBefehl.druckAbfragen:
           _melden(PaEreignis.druck);
@@ -176,7 +184,13 @@ class PaGeraet extends ChangeNotifier {
       _pruefeRestdruck(alt);
       geaendert = true;
     }
-    if (restdruckWarnung && (_tonR == null || jetzt.difference(_tonR!) >= restdruckTonAlle)) {
+    // während des Rückzug-Alarms nicht zusätzlich der Restdruckton – sonst überlagern sich die Töne
+    if (rueckzugBefohlen) {
+      if (_tonB == null || jetzt.difference(_tonB!) >= rueckzugTonAlle) {
+        _tonB = jetzt;
+        signal?.rueckzugBefohlen();
+      }
+    } else if (restdruckWarnung && (_tonR == null || jetzt.difference(_tonR!) >= restdruckTonAlle)) {
       _tonR = jetzt;
       signal?.restdruck();
     }
