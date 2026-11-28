@@ -1,5 +1,6 @@
 # Entscheidungen (neueste oben)
 
+- 28.11.2026: Manometer: Zahlen außen um die Striche, Zeiger endet innen – so überdeckt der Zeiger nie eine Zahl.
 - 28.11.2026: Budget: Auch main baut nach einem Merge keine APK mehr; die APK entsteht nur gesammelt per „Run workflow“ (Koordinator) oder „[apk]“ auf Andis Wunsch.
 - 28.11.2026: Funk- und Chip-Format gehören dem MeshTak-Repo (`docs/atemschutz-funk.md`, `docs/nfc-format.md`); Sens richtet sich danach und hält nur eine Kurzfassung.
 - 28.11.2026: Vorsatz `TZA1|` statt `TZX1|`, damit Atemschutz-Zeilen nicht mit Lage-Zeilen (z. B. `Q` der Sensoren) zusammenstoßen.

@@ -27,7 +27,8 @@ flutter/                 die App (Flutter, nur Android)
                          hinweis (Hinweis-Streifen unter der Titelleiste)
   test/                  format_test (Funkformat), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
                          Restdruck, Lebenszeichen, Wiederholen, Verbindung verloren, Befehle),
-                         bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung)
+                         bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung),
+                         symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml)
   tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur)
 docs/                    funkformat.md (Kurzfassung), entscheidungen.md
 keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
@@ -47,6 +48,8 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
   setzt sonst Navy durch (gesehen mit Flutter 3.50).
 - **Gerät-Logik ohne Oberfläche:** Alles Zeitabhängige in `lib/pa/geraet.dart` mit austauschbarer Uhr, damit Tests
   Minuten in Sekunden durchspielen.
+- **Symbole:** `pubspec.yaml` braucht `flutter: uses-material-design: true`, sonst fehlen in der APK alle Icons
+  (Android zeigt fremde Schriftzeichen). Nie entfernen – `symbole_test` prüft das.
 - **Dateigröße:** unter ca. 400 Zeilen halten.
 
 ## Bauen und prüfen
