@@ -66,6 +66,10 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-v1-${{ hashFiles('flutter/pubspec.yaml', 'flutter/tool/patch_platforms.py') }}
           restore-keys: gradle-v1-
+      - name: App-Symbol
+        if: env.APK == 'true'
+        run: dart run flutter_launcher_icons
+        continue-on-error: true
       - name: APK bauen
         if: env.APK == 'true'
         run: |

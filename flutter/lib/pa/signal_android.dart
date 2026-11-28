@@ -9,7 +9,8 @@ class AndroidSignal implements PaSignal {
   bool ton = true;
 
   Future<void> _los(String art) async {
-    if (!ton && art != 'klick') return;
+    // ein befohlener Rückzug piept immer, auch wenn die Warntöne für Vorführungen aus sind
+    if (!ton && art != 'klick' && art != 'rueckzug') return;
     try {
       await _ch.invokeMethod('signal', {'art': art});
     } catch (_) {}
@@ -21,6 +22,8 @@ class AndroidSignal implements PaSignal {
   void verbindungVerloren() => _los('verbindung');
   @override
   void rueckzugBefohlen() => _los('rueckzug');
+  /// Funkgerät (Bluetooth) getrennt – kein PaSignal, kommt von Funk
+  void funkGetrennt() => _los('funk');
   @override
   void klick() => HapticFeedback.selectionClick();
 }

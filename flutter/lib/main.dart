@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'ui/rueckzug_alarm.dart';
 import 'ui/start_screen.dart';
 import 'ui/theme.dart';
 
@@ -20,7 +21,8 @@ class SensApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         // Systemleiste des Handys verdeckt nichts
-        builder: (context, child) => SafeArea(top: false, child: child ?? const SizedBox()),
+        // Rückzug-Alarm liegt über jedem Bildschirm
+        builder: (context, child) => SafeArea(top: false, child: RueckzugAlarm(child: child ?? const SizedBox())),
         home: const StartScreen(),
       );
 }

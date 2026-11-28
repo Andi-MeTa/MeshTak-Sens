@@ -71,7 +71,7 @@ class _EinstellungenScreenState extends State<EinstellungenScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Warntöne'),
-            subtitle: const Text('Restdruck, Verbindung verloren, Rückzug befohlen. Für leise Vorführungen ausschalten.'),
+            subtitle: const Text('Restdruck, Verbindung verloren, Funkgerät getrennt. Für leise Vorführungen ausschalten. Ein befohlener Rückzug piept immer.'),
             value: signal.ton,
             onChanged: (v) => _aendern(() => signal.ton = v),
           ),
@@ -79,6 +79,13 @@ class _EinstellungenScreenState extends State<EinstellungenScreen> {
           const Text('Kanal 7 „MTAK-PA“ mit Standardschlüssel. Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '
               'bei 55 bar „Rückzug“. Die Überwachung bestätigt jede Meldung. Fehlt die Bestätigung 2,5 Minuten lang, piept das Gerät „Verbindung verloren“.',
               style: TextStyle(color: ink)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Funk-Logdatei schreiben'),
+            subtitle: const Text('Jedes Paket zwischen Handy und Funkgerät mit Zeit und Größe. Teilen im Funk-Protokoll.'),
+            value: funk.log.an,
+            onChanged: (v) => _aendern(() => funk.log.an = v),
+          ),
         ]),
       ),
     );

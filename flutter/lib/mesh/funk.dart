@@ -1,6 +1,8 @@
 // Funkgerät (Meshtastic über Bluetooth) – nur Kanal 7 „MTAK-PA“.
 // Beim Einrichten wird Platz 7 hart überschrieben; war er mit einem anderen Kanal belegt, gibt es nur einen Hinweis.
 // Gesendet wird höchstens alle 2,5 Sekunden (Funk ist knapp).
+// Reißt die Bluetooth-Verbindung ab, piept Sens und verbindet sich von selbst wieder (wiederverbinden.dart).
+// Jedes Paket zwischen Handy und Funkgerät landet in der Logdatei (funk_log.dart).
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +12,9 @@ import '../pa/format.dart' as pa;
 import '../pa/geraet.dart';
 import '../protokoll.dart';
 import 'ble_link.dart';
+import 'funk_log.dart';
 import 'meshtastic.dart';
+import 'wiederverbinden.dart';
 
 const kanalPlatz = 7;
 const kanalName = 'MTAK-PA';
@@ -29,6 +33,18 @@ class Funk extends ChangeNotifier implements PaSender {
   Timer? _poll, _hb;
   int gesendet = 0, empfangen = 0;
 
+  /// Logdatei aller Pakete zwischen Handy und Funkgerät
+  final log = FunkLog();
+
+  /// Warnton „Funkgerät getrennt“ (setzt app.dart)
+  void Function()? alarm;
+
+  /// merkt sich das Funkgerät für den nächsten Start (null = vergessen; setzt app.dart)
+  void Function(String? id)? merken;
+
+  BluetoothDevice? _letztes;
+  late final wieder = Wiederverbinden(versuch: _nochmal, alarm: () => alarm?.call());
+
   /// TZA1-Zeilen von Kanal 7
   final _zeilen = StreamController<String>.broadcast();
   Stream<String> get zeilen => _zeilen.stream;
@@ -38,29 +54,67 @@ class Funk extends ChangeNotifier implements PaSender {
   Stream<String> get hinweise => _hinweise.stream;
 
   bool get verbunden => _link != null;
+
+  /// Funkgerät unerwartet weg, Sens verbindet neu
+  bool get getrennt => wieder.aktiv;
   @override
   bool get bereit => verbunden && kanalBereit;
 
   String get zustand => !verbunden
-      ? 'Kein Funkgerät'
+      ? (getrennt ? 'Getrennt – verbinde neu …' : 'Kein Funkgerät')
       : !_config
           ? 'Verbinde …'
           : kanalBereit
               ? 'Kanal 7 bereit'
               : 'Richte Kanal 7 ein …';
 
+  /// von Hand verbinden (Fenster „Funkgerät“)
   Future<void> verbinden(BluetoothDevice dev) async {
-    await trennen();
-    geraetName = dev.platformName;
+    wieder.beenden();
+    await _verbinden(dev);
+  }
+
+  /// beim Start: zuletzt benutztes Funkgerät, still (kein Alarm, wenn es aus ist)
+  Future<void> zuletztVerbinden(String id) async {
+    if (verbunden || id.isEmpty) return;
+    try {
+      await _verbinden(BluetoothDevice.fromId(id));
+    } catch (_) {
+      protokoll('Zuletzt benutztes Funkgerät nicht erreichbar');
+    }
+  }
+
+  Future<bool> _nochmal() async {
+    final d = _letztes;
+    if (d == null) return false;
+    protokoll('Verbinde neu (Versuch ${wieder.versuche})');
+    try {
+      await _verbinden(d);
+      _hinweise.add('Funkgerät wieder verbunden');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _verbinden(BluetoothDevice dev) async {
+    final alt = _link;
+    _aufraeumen();
+    await alt?.close();
+    geraetName = dev.platformName.isNotEmpty ? dev.platformName : geraetName;
     notifyListeners();
     try {
       _link = await BleLink.connect(dev, onData: _drain, onGone: () {
         if (_link != null) {
           protokoll('Bluetooth getrennt');
           _aufraeumen();
-          _hinweise.add('Funkgerät getrennt');
+          _hinweise.add('Funkgerät getrennt – Sens verbindet neu');
+          wieder.getrennt();
+          notifyListeners();
         }
       });
+      _letztes = dev;
+      merken?.call(dev.remoteId.str);
       _poll = Timer.periodic(const Duration(seconds: 2), (_) => _drain());
       _hb = Timer.periodic(const Duration(minutes: 5), (_) => _schreiben(toRadioHeartbeat()));
       await _schreiben(toRadioWantConfig());
@@ -68,13 +122,20 @@ class Funk extends ChangeNotifier implements PaSender {
     } catch (e) {
       protokoll('Verbindung fehlgeschlagen: $e');
       _aufraeumen();
+      try {
+        await dev.disconnect();
+      } catch (_) {}
       rethrow;
     } finally {
       notifyListeners();
     }
   }
 
+  /// von Hand trennen: nicht wieder verbinden, beim nächsten Start nicht verbinden
   Future<void> trennen() async {
+    wieder.beenden();
+    _letztes = null;
+    merken?.call(null);
     final l = _link;
     _aufraeumen();
     await l?.close();
@@ -94,6 +155,7 @@ class Funk extends ChangeNotifier implements PaSender {
   Future<void> _schreiben(List<int> b) async {
     final l = _link;
     if (l == null) return;
+    log.ausgehend(b, myNode: _myNode);
     await l.write(b);
     Timer(const Duration(milliseconds: 300), _drain);
   }
@@ -122,6 +184,7 @@ class Funk extends ChangeNotifier implements PaSender {
   }
 
   void _verarbeiten(List<int> bytes) {
+    log.eingehend(bytes, myNode: _myNode);
     RadioEvent ev;
     try {
       ev = parseFromRadio(bytes, _nodes);
