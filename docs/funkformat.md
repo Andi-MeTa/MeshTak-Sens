@@ -9,6 +9,12 @@ Der Code richtet sich nach dem Stand vom 28.11.2026.
 - Platz **7** im Funkgerät (der letzte von 0–7; in Apps, die ab 1 zählen, „Kanal 8“), Name **`MTAK-PA`**,
   Standardschlüssel `AQ==`, Rolle sekundär. Sens überschreibt Platz 7 beim Verbinden hart; war er anders belegt,
   kommt nur ein Hinweis (`flutter/lib/mesh/funk.dart`).
+- **Gekoppelt** (Knopf „Mit Atemschutzüberwachung koppeln“): Name und Schlüssel kommen von der Überwachung als Zeile
+  `MTC1|K|id|kanal|schlüssel|src|zeitS` – per NFC (das Tablet spielt einen NFC-Chip „Typ 4“, NDEF-MIME
+  `application/vnd.meshtak`) oder als QR-Code mit demselben Text. Schlüssel 32 Byte (16 geht auch), Base64, nie `AQ==`.
+  Sens richtet Platz 7 damit ein, merkt sich die Zeile und richtet sie nach jedem Neu-Verbinden wieder so ein.
+  „Entkoppeln“ = wieder `MTAK-PA` mit `AQ==`. Maßgeblich: `docs/atemschutz-funk.md` „Koppeln“ und
+  `docs/nfc-format.md` „Kopplung (MTC1|K)“ im MeshTak-Repo. Test: `flutter/test/kopplung_test.dart`.
 - Meshtastic-Textnachrichten an alle auf Kanal 7, eine Zeile ≤ 200 Byte, mindestens 2,5 s Abstand.
 
 ## Zeilen

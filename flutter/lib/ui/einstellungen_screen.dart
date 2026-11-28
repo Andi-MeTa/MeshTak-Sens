@@ -76,7 +76,13 @@ class _EinstellungenScreenState extends State<EinstellungenScreen> {
             onChanged: (v) => _aendern(() => signal.ton = v),
           ),
           const SectionLabel('Funk'),
-          const Text('Kanal 7 „MTAK-PA“ mit Standardschlüssel. Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '
+          Text(
+              funk.gekoppelt
+                  ? 'Kanal 7 „${funk.kanalName}“, verschlüsselt mit dem Schlüssel ${funk.kopplung!.id} der Überwachung ${funk.kopplung!.src}. '
+                  : 'Kanal 7 „MTAK-PA“ mit Standardschlüssel (nicht gekoppelt, jeder hört mit). ',
+              style: const TextStyle(color: ink)),
+          const SizedBox(height: 6),
+          const Text('Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '
               'bei 55 bar „Rückzug“. Die Überwachung bestätigt jede Meldung. Fehlt die Bestätigung 2,5 Minuten lang, piept das Gerät „Verbindung verloren“.',
               style: TextStyle(color: ink)),
           SwitchListTile(

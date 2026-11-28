@@ -11,6 +11,7 @@ import '../pa/atmung.dart';
 import 'anmelden_sheet.dart';
 import 'einstellungen_screen.dart';
 import 'hinweis.dart';
+import 'koppeln_sheet.dart';
 import 'manometer.dart';
 import 'protokoll_screen.dart';
 import 'status_kopf.dart';
@@ -43,7 +44,7 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   void _chip(Scan s) {
-    if (anmeldenOffen || !mounted) return;
+    if (anmeldenOffen || koppelnOffen || !mounted) return;
     final e = chipAnwenden(s, geraet);
     if (e.geraetGeaendert) einstellungenSpeichern();
     zeigeHinweis(e.text, dauer: Duration(seconds: e.fehler ? 8 : 5));
@@ -101,6 +102,8 @@ class _StartScreenState extends State<StartScreen> {
                 listenable: Listenable.merge([geraet, funk]),
                 builder: (context, _) => ListView(padding: const EdgeInsets.all(12), children: [
                   Zustaende(onPerson: _person, onFunk: () => zeigeVerbinden(context)),
+                  const SizedBox(height: 8),
+                  _Kopplung(),
                   const SizedBox(height: 10),
                   const Warnungen(),
                   SizedBox(height: 330, child: Manometer(bar: geraet.bar, onDruck: geraet.setzeDruck)),
@@ -126,6 +129,34 @@ class _StartScreenState extends State<StartScreen> {
           ),
         ]),
       );
+}
+
+/// Kopplung mit der Atemschutzüberwachung: Knopf, solange offen gefunkt wird; danach eine Zeile mit Schloss
+class _Kopplung extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final k = funk.kopplung;
+    if (k == null) {
+      return OutlinedButton.icon(
+        onPressed: () => zeigeKoppeln(context),
+        icon: const Icon(Icons.link),
+        label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Mit Atemschutzüberwachung koppeln', maxLines: 1)),
+      );
+    }
+    return InkWell(
+      onTap: () => zeigeKoppeln(context),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(children: [
+          const Icon(Icons.lock, color: green, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} – Kanal 7 verschlüsselt', style: const TextStyle(color: ink))),
+          const Icon(Icons.chevron_right, color: muted),
+        ]),
+      ),
+    );
+  }
 }
 
 class _Feinstellen extends StatelessWidget {

@@ -2,6 +2,7 @@
 //   Person mit Merkmal AGT → anmelden (ist schon jemand angemeldet: erst abmelden)
 //   Person ohne AGT        → abgelehnt
 //   Atemschutzgerät        → Gerätenummer, Modell und Flasche übernehmen (nur ohne angemeldete Person)
+//   Kopplung (K)           → nur Hinweis; übernommen wird sie nur im Fenster „Mit Atemschutzüberwachung koppeln“
 // Ohne Oberfläche, damit es sich testen lässt.
 import '../pa/geraet.dart';
 import 'chip.dart';
@@ -42,6 +43,9 @@ ChipErgebnis chipAnwenden(Scan s, PaGeraet g) {
         angemeldet: false,
         geraetGeaendert: true,
       );
+    case KopplungChip():
+      // Kopplung nur bewusst über „Mit Atemschutzüberwachung koppeln“ (koppeln_sheet.dart)
+      return (text: 'Das ist die Kopplung der Atemschutzüberwachung${c.src.isEmpty ? '' : ' ${c.src}'}. Zum Übernehmen in Sens „Mit Atemschutzüberwachung koppeln“ drücken und das Handy noch einmal an das Tablet halten.', fehler: true, angemeldet: false, geraetGeaendert: false);
     case UnbekannterChip():
       return (text: 'Das ist weder ein Personen- noch ein Geräte-Chip (Art „${c.art}“).', fehler: true, angemeldet: false, geraetGeaendert: false);
     case null:

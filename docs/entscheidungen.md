@@ -1,5 +1,6 @@
 # Entscheidungen (neueste oben)
 
+- 28.11.2026: Kopplung mit der Überwachung (MTC1|K) nur bewusst über „Mit Atemschutzüberwachung koppeln“; auf dem Hauptbildschirm gescannt gibt es nur einen Hinweis. Die Zeile liegt im privaten App-Speicher des Handys, ins Protokoll kommt nur die Schlüssel-Kennung, nie der Schlüssel.
 - 28.11.2026: Rückzug befohlen: Vollbild rot blinkend über jedem Bildschirm, Alarmton und Vibration alle 3 s, bis „Verstanden“; piept auch bei ausgeschalteten Warntönen. Dieselbe B-Zeile doppelt wird nur mit R beantwortet, nicht neu alarmiert.
 - 28.11.2026: Funkgerät getrennt: rote Warnung, Ton sofort und alle 2 Minuten, Sens verbindet von selbst neu (nach 3, 5, 10, 20 s, dann alle 30 s); nur „Trennen“ von Hand beendet das. Beim Start verbindet Sens still mit dem zuletzt benutzten Funkgerät.
 - 28.11.2026: Funk-Logdatei als JSON-Zeilen (funk_log.jsonl, 2 MB, eine alte Datei) mit allen Paketen Handy ↔ Funkgerät; Feld „funk“ trennt LoRa von reinem Bluetooth-Verkehr. Ab Werk an, teilen im Funk-Protokoll.

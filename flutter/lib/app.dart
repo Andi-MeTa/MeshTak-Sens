@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mesh/funk.dart';
+import 'nfc/chip.dart';
 import 'pa/atmung.dart';
 import 'pa/flasche.dart';
 import 'pa/geraet.dart';
@@ -31,6 +32,10 @@ Future<void> appStarten() async {
   funk.alarm = signal.funkGetrennt;
   funk.merken = (id) => id == null ? sp.remove('funkgeraet') : sp.setString('funkgeraet', id);
   funk.log.an = sp.getBool('funklog') ?? true;
+  // Kopplung mit der Überwachung (Name + Schlüssel für Kanal 7) – nur auf diesem Handy, im privaten App-Speicher
+  final k = Chip.parse(sp.getString('kopplung') ?? '');
+  if (k is KopplungChip) funk.kopplung = k;
+  funk.kopplungMerken = (k) => k == null ? sp.remove('kopplung') : sp.setString('kopplung', k.zeile);
   try {
     await funk.log.oeffnen(await getApplicationDocumentsDirectory());
   } catch (_) {}
