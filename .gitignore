@@ -1,0 +1,10 @@
+*.apk
+flutter/.dart_tool/
+flutter/build/
+flutter/pubspec.lock
+flutter/android/
+flutter/ios/
+flutter/linux/
+flutter/.metadata
+flutter/.flutter-plugins*
+flutter/*.iml

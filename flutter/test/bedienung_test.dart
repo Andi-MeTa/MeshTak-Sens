@@ -1,0 +1,57 @@
+// Bedienung: Manometer drehen (6 Grad = 1 bar, im Uhrzeigersinn mehr), Hauptbildschirm zeigt Zustände und Warnungen.
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtak_sens/app.dart';
+import 'package:meshtak_sens/ui/manometer.dart';
+import 'package:meshtak_sens/ui/start_screen.dart';
+import 'package:meshtak_sens/ui/theme.dart';
+
+void main() {
+  testWidgets('Manometer: eine Vierteldrehung im Uhrzeigersinn = 15 bar mehr, zurück = weniger', (t) async {
+    var bar = 200;
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 300,
+            height: 300,
+            child: StatefulBuilder(builder: (c, set) => Manometer(bar: bar, onDruck: (b) => set(() => bar = b))),
+          ),
+        ),
+      ),
+    ));
+    final m = t.getCenter(find.byType(Manometer));
+    Offset auf(double grad) => m + Offset(cos(grad * pi / 180), sin(grad * pi / 180)) * 130;
+    final g = await t.startGesture(auf(0));
+    for (var w = 3.0; w <= 90; w += 3) {
+      await g.moveTo(auf(w));
+      await t.pump();
+    }
+    expect(bar, 215);
+    for (var w = 87.0; w >= -30; w -= 3) {
+      await g.moveTo(auf(w));
+      await t.pump();
+    }
+    await g.up();
+    expect(bar, 195);
+  });
+
+  testWidgets('Hauptbildschirm: Anmelden, Funk, Restdruck-Warnung mit Text', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: buildTheme(), home: const StartScreen()));
+    expect(find.text('Anmelden'), findsOneWidget);
+    expect(find.text('Verbinden'), findsOneWidget);
+    expect(find.text('RESTDRUCK – RÜCKZUG'), findsNothing);
+    geraet.setzeDruck(50);
+    await t.pump();
+    expect(find.text('RESTDRUCK – RÜCKZUG'), findsOneWidget);
+    geraet.fuellen();
+    await t.pump();
+    expect(find.text('RESTDRUCK – RÜCKZUG'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+}
