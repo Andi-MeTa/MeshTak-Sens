@@ -1,5 +1,5 @@
 """Ergänzt den von `flutter create` erzeugten Android-Ordner von MeshTAK-Sens:
-Rechte (Bluetooth, NFC, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“), feste Signatur.
+Rechte (Bluetooth, NFC, Kamera für den Kopplungs-QR-Code, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“), feste Signatur.
 Vorbild: tool/patch_platforms.py in MeshTAK."""
 import glob, os, re
 
@@ -14,10 +14,12 @@ perms = '''
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 '''
 if 'BLUETOOTH_CONNECT' not in m:
     m = re.sub(r'(<manifest[^>]*>)', r'\1' + perms, m, count=1)

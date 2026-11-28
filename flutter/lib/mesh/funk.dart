@@ -1,4 +1,5 @@
 // Funkgerät (Meshtastic über Bluetooth) – nur Kanal 7 „MTAK-PA“.
+// Ungekoppelt mit Standardschlüssel AQ==, nach „Mit Atemschutzüberwachung koppeln“ mit Name und Schlüssel der Überwachung.
 // Beim Einrichten wird Platz 7 hart überschrieben; war er mit einem anderen Kanal belegt, gibt es nur einen Hinweis.
 // Gesendet wird höchstens alle 2,5 Sekunden (Funk ist knapp).
 // Reißt die Bluetooth-Verbindung ab, piept Sens und verbindet sich von selbst wieder (wiederverbinden.dart).
@@ -8,6 +9,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_ultra/flutter_blue_ultra.dart';
 
+import '../nfc/chip.dart' show KopplungChip;
 import '../pa/format.dart' as pa;
 import '../pa/geraet.dart';
 import '../protokoll.dart';
@@ -17,8 +19,8 @@ import 'meshtastic.dart';
 import 'wiederverbinden.dart';
 
 const kanalPlatz = 7;
-const kanalName = 'MTAK-PA';
-const kanalSchluessel = [1]; // Meshtastic-Standardschlüssel „AQ==“
+const standardKanal = 'MTAK-PA';
+const standardSchluessel = [1]; // Meshtastic-Standardschlüssel „AQ==“ (ungekoppelt, jeder hört mit)
 const sendeAbstand = Duration(milliseconds: 2500);
 
 class Funk extends ChangeNotifier implements PaSender {
@@ -43,6 +45,16 @@ class Funk extends ChangeNotifier implements PaSender {
   void Function(String? id)? merken;
 
   BluetoothDevice? _letztes;
+
+  /// Kopplung mit der Atemschutzüberwachung (null = Standardschlüssel)
+  KopplungChip? kopplung;
+
+  /// merkt sich die Kopplung für den nächsten Start (null = entkoppelt; setzt app.dart)
+  void Function(KopplungChip? k)? kopplungMerken;
+
+  String get kanalName => kopplung?.kanal ?? standardKanal;
+  List<int> get kanalSchluessel => kopplung?.psk ?? standardSchluessel;
+  bool get gekoppelt => kopplung != null;
   late final wieder = Wiederverbinden(versuch: _nochmal, alarm: () => alarm?.call());
 
   /// TZA1-Zeilen von Kanal 7
@@ -65,7 +77,7 @@ class Funk extends ChangeNotifier implements PaSender {
       : !_config
           ? 'Verbinde …'
           : kanalBereit
-              ? 'Kanal 7 bereit'
+              ? (gekoppelt ? 'Kanal 7 verschlüsselt' : 'Kanal 7 offen')
               : 'Richte Kanal 7 ein …';
 
   /// von Hand verbinden (Fenster „Funkgerät“)
@@ -226,7 +238,8 @@ class Funk extends ChangeNotifier implements PaSender {
       _pump();
       return;
     }
-    if (c7 != null && c7.role != 0) {
+    // MTAK-PA mit altem Schlüssel (früherer Einsatz, andere Kopplung) wird ohne Hinweis erneuert
+    if (c7 != null && c7.role != 0 && c7.name != kanalName) {
       final alt = c7.name.isEmpty ? 'ohne Namen' : c7.name;
       _hinweise.add('Kanal 7 war belegt ($alt) – überschrieben mit $kanalName');
       protokoll('Kanal 7 war belegt ($alt) – wird überschrieben');
@@ -238,6 +251,21 @@ class Funk extends ChangeNotifier implements PaSender {
     protokoll('Kanal 7 „$kanalName“ eingerichtet');
     notifyListeners();
     _pump();
+  }
+
+  /// Kopplung übernehmen (oder mit null entkoppeln) und Kanal 7 am Funkgerät sofort neu einrichten
+  Future<void> koppeln(KopplungChip? k) async {
+    kopplung = k;
+    kopplungMerken?.call(k);
+    // nie den Schlüssel ins Protokoll – nur seine Kennung
+    protokoll(k == null ? 'Entkoppelt – Kanal 7 wieder mit Standardschlüssel' : 'Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} (Schlüssel ${k.id})');
+    if (_config) {
+      kanalBereit = false;
+      notifyListeners();
+      await _kanalEinrichten();
+    } else {
+      notifyListeners();
+    }
   }
 
   @override
