@@ -51,17 +51,19 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
 
 ## Bauen und prüfen
 
-- Push mit Änderung unter `flutter/` → GitHub Actions (`.github/workflows/flutter.yml`): Zweig nur prüfen
-  (`flutter analyze`, `flutter test`), **main** zusätzlich APK → Release **sens-aktuell**.
-- APK für einen Zweig nur, wenn Andi sie ausprobieren soll: „[apk]“ in die Commit-Nachricht (Release
-  **sens-<zweig>**, eigene App-Kennung „Sens <Zweig>“). Gelöschter Zweig → `release-cleanup.yml` löscht das Release.
+- Push mit Änderung unter `flutter/` → GitHub Actions (`.github/workflows/flutter.yml`): **nur prüfen**
+  (`flutter analyze`, `flutter test`) – auch auf **main**. Ein Merge baut keine APK.
+- **APK nur gesammelt:** „Run workflow“ (Häkchen APK) auf main → Release **sens-aktuell**. Das löst der
+  Koordinator für eine neue Beta aus, nicht ein Thread. „[apk]“ in der Commit-Nachricht nur, wenn Andi es
+  ausdrücklich will (Zweig → Release **sens-<zweig>**, eigene App-Kennung „Sens <Zweig>“).
+  Gelöschter Zweig → `release-cleanup.yml` löscht das Release.
 - Nach dem Build: Analyse (nur „info“ erlaubt), Testanzahl, und dass das Release den neuen Stand nennt.
 
 ## Sparsam bauen (Pflicht – Andi zahlt die Actions-Minuten selbst)
 
 - Erst lokal prüfen, dann pushen (Flutter lässt sich in der Entwicklungsumgebung nach `/tmp/flutter` klonen).
 - Wenige Pushes, Arbeit sammeln. Reine Doku-Änderungen bauen nichts.
-- Keine APK für Zweige ohne Grund, kein `upload-artifact`, keine macOS-/Windows-Läufe.
+- Lieber selten eine große Beta als viele kleine APKs. Kein `upload-artifact`, keine macOS-/Windows-Läufe.
 - Scheitern Läufe nach 1–3 Sekunden ohne einen Schritt, sind meist die Minuten aufgebraucht: nicht neu starten,
   Andi Bescheid geben.
 

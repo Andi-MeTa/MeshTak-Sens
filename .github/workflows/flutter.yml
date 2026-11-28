@@ -1,9 +1,10 @@
 name: Sens bauen
 
 # Sparsam bauen (Andi zahlt die Actions-Minuten selbst, siehe CLAUDE.md → „Sparsam bauen“):
-# - Zweige: bei jedem Push nur prüfen (flutter analyze + flutter test, ca. 3 Minuten), keine APK.
-#   APK für einen Zweig nur von Hand („Run workflow“) oder mit „[apk]“ in der Commit-Nachricht.
-# - main: prüfen + APK (32 und 64 Bit) → Release „sens-aktuell“.
+# - Jeder Push (Zweige und main): nur prüfen (flutter analyze + flutter test, ca. 2 Minuten), keine APK.
+# - APK nur von Hand („Run workflow“) oder mit „[apk]“ in der Commit-Nachricht. Gesammelt auslösen
+#   (der Koordinator macht das für eine neue Beta), nicht nach jedem Merge.
+#   main → Release „sens-aktuell“ (32 und 64 Bit), Zweig → „sens-<zweig>“ (nur 64 Bit).
 # - Nur Doku geändert (nichts unter flutter/) → kein Lauf.
 on:
   push:
@@ -32,7 +33,7 @@ jobs:
       run:
         working-directory: flutter
     env:
-      APK: ${{ (github.event_name == 'push' && (github.ref_name == 'main' || contains(github.event.head_commit.message, '[apk]'))) || (github.event_name == 'workflow_dispatch' && inputs.apk) }}
+      APK: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')) || (github.event_name == 'workflow_dispatch' && inputs.apk) }}
       ZIEL: ${{ github.ref_name == 'main' && 'android-arm,android-arm64' || 'android-arm64' }}
     steps:
       - uses: actions/checkout@v4
