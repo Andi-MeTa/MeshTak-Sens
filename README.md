@@ -19,7 +19,7 @@ Gedacht zum Üben und Vorführen – kein Ersatz für echte Geräte oder die vor
 
 ## So geht's
 
-1. APK aus dem Release **sens-aktuell** laden und installieren.
+1. APK aus dem Release **sens-aktuell** laden und installieren (wird gesammelt für neue Betas gebaut).
 2. Meshtastic-Funkgerät einschalten, in Sens auf „Funk“ tippen und verbinden. Sens richtet **Kanal 7** („MTAK-PA“)
    selbst ein – war der Platz belegt, wird er überschrieben.
 3. Auf „Träger“ tippen und den Personen-Chip an die Rückseite halten.
