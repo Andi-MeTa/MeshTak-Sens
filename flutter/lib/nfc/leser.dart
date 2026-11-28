@@ -1,6 +1,10 @@
-// NFC-Chips lesen (nur Android). Solange die Sitzung läuft, gehen Scans an diese App – auch MeshTAK-Chips,
-// die sonst MeshTAK öffnen würden.
+// NFC-Chips lesen (nur Android). Die Sitzung läuft, solange Sens im Vordergrund ist (NfcDauer): Dann gehen alle
+// Scans an Sens – auch MeshTAK-Chips, die sonst MeshTAK öffnen würden. Sens selbst öffnet sich nie durch einen Chip
+// (kein Eintrag dafür im Android-Manifest).
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
 
 import 'package:nfc_manager/ndef_record.dart';
 import 'package:nfc_manager/nfc_manager.dart';
@@ -49,5 +53,50 @@ class NfcLeser {
     try {
       await NfcManager.instance.stopSession();
     } catch (_) {}
+  }
+}
+
+/// Liest Chips, solange die App im Vordergrund ist, und meldet jeden Scan über [scans].
+class NfcDauer with WidgetsBindingObserver {
+  static final instance = NfcDauer._();
+  NfcDauer._();
+
+  final _scans = StreamController<Scan>.broadcast();
+  Stream<Scan> get scans => _scans.stream;
+  bool _laeuft = false, _bereit = false;
+
+  /// NFC vorhanden und eingeschaltet (erst nach [starten] bekannt)
+  bool? verfuegbar;
+
+  Future<void> starten() async {
+    if (!_bereit) {
+      _bereit = true;
+      WidgetsBinding.instance.addObserver(this);
+    }
+    if (_laeuft) return;
+    verfuegbar = await NfcLeser.verfuegbar();
+    if (verfuegbar != true) return;
+    _laeuft = true;
+    try {
+      await NfcLeser.start((s) => _scans.add(s));
+    } catch (e) {
+      _laeuft = false;
+      protokoll('NFC-Start: $e');
+    }
+  }
+
+  Future<void> anhalten() async {
+    if (!_laeuft) return;
+    _laeuft = false;
+    await NfcLeser.stop();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      starten();
+    } else if (state == AppLifecycleState.paused) {
+      anhalten();
+    }
   }
 }

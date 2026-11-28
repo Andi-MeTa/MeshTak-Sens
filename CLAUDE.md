@@ -20,7 +20,8 @@ flutter/                 die App (Flutter, nur Android)
                          signal_android (Töne/Vibration über Kanal „sens/signal“)
   lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
                          funk (Kanal 7 „MTAK-PA“ hart einrichten, Senden mit 2,5 s Abstand, Empfang)
-  lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät), leser (nfc_manager, Android)
+  lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät), leser (nfc_manager, Android;
+                         NfcDauer liest, solange Sens im Vordergrund ist), anwenden (was ein Scan bewirkt)
   lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
                          status_kopf (Warnungen + Kacheln Träger/Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
@@ -28,6 +29,7 @@ flutter/                 die App (Flutter, nur Android)
   test/                  format_test (Funkformat), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
                          Restdruck, Lebenszeichen, Wiederholen, Verbindung verloren, Befehle),
                          bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung),
+                         chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
                          symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml)
   tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur)
 docs/                    funkformat.md (Kurzfassung), entscheidungen.md
@@ -48,6 +50,8 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
   setzt sonst Navy durch (gesehen mit Flutter 3.50).
 - **Gerät-Logik ohne Oberfläche:** Alles Zeitabhängige in `lib/pa/geraet.dart` mit austauschbarer Uhr, damit Tests
   Minuten in Sekunden durchspielen.
+- **NFC:** Sens liest Chips, solange es offen ist (auch auf dem Hauptbildschirm), und öffnet sich nie selbst durch
+  einen Chip – kein NFC-Eintrag im Manifest (`chip_anwenden_test` prüft das).
 - **Symbole:** `pubspec.yaml` braucht `flutter: uses-material-design: true`, sonst fehlen in der APK alle Icons
   (Android zeigt fremde Schriftzeichen). Nie entfernen – `symbole_test` prüft das.
 - **Dateigröße:** unter ca. 400 Zeilen halten.
