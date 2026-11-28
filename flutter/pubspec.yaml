@@ -19,3 +19,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+
+flutter:
+  # bringt die Schrift mit den Symbolen (Icons) mit – fehlt sie, zeigt Android statt Symbolen fremde Schriftzeichen
+  uses-material-design: true

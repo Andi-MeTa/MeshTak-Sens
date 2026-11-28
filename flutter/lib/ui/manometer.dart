@@ -101,31 +101,31 @@ class _Zifferblatt extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2);
     // rote Zone 0–55 bar (Restdruck), mit Schrift „RÜCKZUG“ – Bedeutung nicht nur über Farbe
-    final zone = Rect.fromCircle(center: m, radius: rb * 0.86);
+    final zone = Rect.fromCircle(center: m, radius: rb * 0.64);
     canvas.drawArc(zone, _wBar(0), _wBar(restdruck) - _wBar(0), false, Paint()
       ..color = red
       ..style = PaintingStyle.stroke
       ..strokeWidth = rb * 0.08);
-    // Skala: Striche alle 10 bar, Zahlen alle 50
+    // Skala: Striche alle 10 bar, Zahlen alle 100 außen um die Striche – so überdeckt der Zeiger nie eine Zahl
     for (var b = 0; b <= skalaMax; b += 10) {
       final w = _wBar(b), lang = b % 50 == 0;
-      final a = m + Offset(cos(w), sin(w)) * (rb * (lang ? 0.70 : 0.76)), e = m + Offset(cos(w), sin(w)) * (rb * 0.82);
+      final a = m + Offset(cos(w), sin(w)) * (rb * (lang ? 0.54 : 0.60)), e = m + Offset(cos(w), sin(w)) * (rb * 0.68);
       canvas.drawLine(a, e, Paint()
         ..color = ink
         ..strokeWidth = lang ? 3 : 1.5);
       if (b % 100 == 0) {
-        _text(canvas, '$b', m + Offset(cos(w), sin(w)) * (rb * 0.56), rb * 0.11, ink, FontWeight.w700);
+        _text(canvas, '$b', m + Offset(cos(w), sin(w)) * (rb * 0.82), rb * 0.11, ink, FontWeight.w700);
       }
     }
-    _text(canvas, 'RÜCKZUG', m + Offset(cos(_wBar(28)), sin(_wBar(28))) * (rb * 0.52), rb * 0.06, red, FontWeight.w800);
-    _text(canvas, 'bar', m + Offset(0, -rb * 0.30), rb * 0.10, muted, FontWeight.w600);
+    _text(canvas, 'RÜCKZUG', m + Offset(cos(_wBar(28)), sin(_wBar(28))) * (rb * 0.34), rb * 0.06, red, FontWeight.w800);
+    _text(canvas, 'bar', m + Offset(0, rb * 0.66), rb * 0.09, muted, FontWeight.w600);
     // Zeiger
     final wz = _wBar(bar);
     final zeiger = Paint()
       ..color = bar < restdruck ? red : orange
       ..strokeWidth = rb * 0.045
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(m - Offset(cos(wz), sin(wz)) * (rb * 0.12), m + Offset(cos(wz), sin(wz)) * (rb * 0.78), zeiger);
+    canvas.drawLine(m - Offset(cos(wz), sin(wz)) * (rb * 0.12), m + Offset(cos(wz), sin(wz)) * (rb * 0.66), zeiger);
     canvas.drawCircle(m, rb * 0.07, Paint()..color = navy);
     // Zahl groß in der Mitte unten
     _text(canvas, '$bar', m + Offset(0, rb * 0.42), rb * 0.30, bar < restdruck ? red : navy, FontWeight.w800);
