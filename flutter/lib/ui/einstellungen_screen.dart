@@ -79,7 +79,8 @@ class _EinstellungenScreenState extends State<EinstellungenScreen> {
           Text(
               funk.gekoppelt
                   ? 'Kanal 7 „${funk.kanalName}“, verschlüsselt mit dem Schlüssel ${funk.kopplung!.id} der Überwachung ${funk.kopplung!.src}. '
-                  : 'Kanal 7 „MTAK-PA“ mit Standardschlüssel (nicht gekoppelt, jeder hört mit). ',
+                      '${funk.kopplung!.mitEinsatzkanal ? 'Platz 0: Einsatzkanal „${funk.kopplung!.kanal0}“, Standort genau, spätestens alle 3 Minuten oder ab 100 m. ' : 'Platz 0 bleibt, wie er ist. '}'
+                  : 'Nicht gekoppelt: Sens funkt nicht. Nie über einen offenen Kanal – erst mit der Atemschutzüberwachung koppeln. ',
               style: const TextStyle(color: ink)),
           const SizedBox(height: 6),
           const Text('Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '

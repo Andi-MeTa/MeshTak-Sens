@@ -19,10 +19,12 @@ flutter/                 die App (Flutter, nur Android)
                          Wiederholen bis Q, Lebenszeichen, „Verbindung verloren“, Befehle),
                          signal_android (Töne/Vibration über Kanal „sens/signal“)
   lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
-                         funk (Kanal 7 „MTAK-PA“ hart einrichten, offen mit AQ== oder gekoppelt mit Schlüssel der Überwachung, Senden mit 2,5 s Abstand, Empfang),
+                         funk (Kanal 7 „MTAK-PA“ hart einrichten, nur gekoppelt mit Schlüssel der Überwachung, Senden mit 2,5 s Abstand, Empfang),
+                         funk_schutz (nie offen funken: offene Schlüssel erkennen, ungekoppelt nichts, Einsatzkanal auf
+                         Platz 0 + Smart Position aus der Kopplung – reine Rechnung `einrichtung()`),
                          funk_log (Logdatei funk_log.jsonl: jedes Paket Handy ↔ Funkgerät als JSON-Zeile, Zählung
                          „über Funk“), wiederverbinden (Funkgerät weg: Warnton, von selbst neu verbinden)
-  lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät, Kopplung K), leser (nfc_manager, Android;
+  lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät, Kopplung K mit Einsatzkanal Platz 0), leser (nfc_manager, Android;
                          NfcDauer liest, solange Sens im Vordergrund ist, meldet den Lesemodus nach Rückkehr/Fokus neu an,
                          Rückfallnetz über Kanal „sens/nfc“), anwenden (was ein Scan bewirkt)
   lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
@@ -39,7 +41,8 @@ flutter/                 die App (Flutter, nur Android)
                          symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),
                          funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test,
                          kopplung_test (MTC1|K lesen, ungültige ablehnen, nur im Fenster koppeln),
-                         nfc_leser_test (Rückfallnetz, Fokus zurück, Android-Teil)
+                         nfc_leser_test (Rückfallnetz, Fokus zurück, Android-Teil),
+                         funk_schutz_test (nie offen funken, Kopplung mit Platz 0, Smart Position)
   tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur,
                          NFC-Rückfallnetz: Vordergrund-Zustellung, solange Sens vorne ist – kein Eintrag im Manifest)
 docs/                    funkformat.md (Kurzfassung), entscheidungen.md, logo/sens-logo.svg
@@ -53,6 +56,7 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
   MeshTak-Repo. Sens richtet sich danach und ändert sie nie allein. Änderung nötig → im MeshTak-Repo abstimmen,
   dann `lib/pa/format.dart` bzw. `lib/nfc/chip.dart` und `docs/funkformat.md` hier anpassen, Test in `test/`.
 - **Funk ist knapp:** nur Kanal 7, eine Zeile ≤ 200 Byte, 2,5 s Abstand. Kein Matrix, keine Lagedaten.
+- **Nie offen funken:** ohne Kopplung kein Senden, nie selbst einen offenen Kanal einrichten (`mesh/funk_schutz.dart`).
 - **Design:** „Vorsorge beginnt zu Hause“ – Farben/Bausteine nur aus `lib/ui/theme.dart`. Kein Text auf Orange
   außer Navy, Bedeutung nie nur über Farbe (Warnungen immer mit Symbol und Text). Abbrechen/Bestätigen mit
   `AbbrechenKnopf`/`OkKnopf`. Hinweise mit `zeigeHinweis()` (Streifen oben), nie SnackBar.

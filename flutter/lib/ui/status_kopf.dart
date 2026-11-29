@@ -116,7 +116,7 @@ class Zustaende extends StatelessWidget {
           icon: f.bereit ? Icons.cell_tower : Icons.bluetooth_disabled,
           titel: 'Funk',
           text: f.verbunden || f.getrennt ? f.zustand : 'Verbinden',
-          farbe: f.bereit ? green : f.getrennt ? red : f.verbunden ? muted : orange,
+          farbe: f.bereit ? green : f.getrennt ? red : f.verbunden && f.gekoppelt ? muted : orange,
           onTap: onFunk,
         ),
       ),

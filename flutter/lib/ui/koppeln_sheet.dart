@@ -90,7 +90,9 @@ class _KoppelnSheetState extends State<KoppelnSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('Mit Atemschutzüberwachung koppeln', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy)),
         const SizedBox(height: 4),
-        const Text('Danach funken Gerät und Überwachung verschlüsselt auf Kanal 7. Nur gekoppelte Geräte lesen mit.', style: TextStyle(color: muted)),
+        const Text('Ohne Kopplung funkt Sens nicht. Danach funken Gerät und Überwachung verschlüsselt auf Kanal 7, '
+            'und das Funkgerät bekommt den privaten Einsatzkanal auf Platz 0. Nur gekoppelte Geräte lesen mit.',
+            style: TextStyle(color: muted)),
         const SizedBox(height: 16),
         if (nfc != false) ...[
           const Icon(Icons.nfc, size: 64, color: orange),
@@ -121,6 +123,13 @@ class _KoppelnSheetState extends State<KoppelnSheet> {
             const SizedBox(width: 8),
             Expanded(child: Text('Jetzt gekoppelt mit ${k.src.isEmpty ? 'einer Überwachung' : k.src} (Schlüssel ${k.id}).', style: const TextStyle(color: ink))),
           ]),
+          const SizedBox(height: 6),
+          Text(
+              k.mitEinsatzkanal
+                  ? 'Einsatzkanal „${k.kanal0}“ auf Platz 0: Standort und Akku des Funkgeräts gehen nur verschlüsselt raus.'
+                  : 'Kein Einsatzkanal mitgegeben: Platz 0 bleibt, wie er ist. Ist er offen, geht der Standort des Funkgeräts offen raus. '
+                      'Mit einer neueren MeshTAK-Version neu koppeln.',
+              style: TextStyle(color: k.mitEinsatzkanal ? muted : ink)),
           const SizedBox(height: 8),
           OkKnopf(onPressed: _entkoppeln, text: 'Entkoppeln', icon: Icons.lock_open, gefahr: true),
         ],

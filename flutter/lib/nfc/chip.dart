@@ -2,8 +2,9 @@
 // Sens braucht nur zwei Arten:
 //   Person:          MTC1|P|id|org|funktion|name|heim|merkmale     (merkmale mit Komma, AGT = Atemschutzgeräteträger)
 //   Atemschutzgerät: MTC1|A|id|nr|modell|flasche|org|heim          (flasche z. B. 1x6.8/300)
-//   Kopplung:        MTC1|K|id|kanal|schlüssel|src|zeitS            (kein Aufkleber: das Tablet der Überwachung spielt
-//                    ihn per NFC vor oder zeigt ihn als QR-Code; Schlüssel 32 oder 16 Byte Base64)
+//   Kopplung:        MTC1|K|id|kanal|schlüssel|src|zeitS[|kanal0|schlüssel0]
+//                    (kein Aufkleber: das Tablet der Überwachung spielt ihn per NFC vor oder zeigt ihn als QR-Code;
+//                    Schlüssel 32 oder 16 Byte Base64; kanal0/schlüssel0 = privater Einsatzkanal für Platz 0, optional)
 // Auf dem Chip steht die Zeile in einem NDEF-MIME-Eintrag „application/vnd.meshtak“; den Android-Eintrag (AAR)
 // daneben übergehen wir.
 import 'dart:convert';
@@ -80,7 +81,14 @@ class KopplungChip extends Chip {
   /// wann der Schlüssel erzeugt wurde
   final DateTime? zeit;
 
-  const KopplungChip({required String id, required this.kanal, required this.psk, this.src = '', this.zeit}) : super(id);
+  /// Einsatzkanal für Platz 0 (Primärkanal) – null, wenn die Überwachung keinen privaten mitgibt (ältere MeshTAK)
+  final String? kanal0;
+  final List<int>? psk0;
+
+  const KopplungChip({required String id, required this.kanal, required this.psk, this.src = '', this.zeit, this.kanal0, this.psk0}) : super(id);
+
+  /// bringt die Kopplung den Einsatzkanal für Platz 0 mit?
+  bool get mitEinsatzkanal => kanal0 != null && psk0 != null;
 
   static KopplungChip? parse(List<String> f) {
     if (f.length < 5 || !RegExp(r'^[0-9a-fA-F]{8}$').hasMatch(f[2])) return null;
@@ -92,11 +100,30 @@ class KopplungChip extends Chip {
     } catch (_) {
       return null;
     }
-    if (psk.length != 32 && psk.length != 16) return null;
+    if (_offen(psk)) return null;
     String g(int i) => i < f.length && f[i] != '-' ? f[i].trim() : '';
-    return KopplungChip(id: f[2].toLowerCase(), kanal: kanal, psk: psk, src: g(5), zeit: parseZeit(g(6)));
+    // Platz 0: nur übernehmen, wenn Name und privater Schlüssel stimmen – sonst ohne Einsatzkanal (Warnung in Sens)
+    String? kanal0;
+    List<int>? psk0;
+    final n0 = g(7);
+    if (n0.isNotEmpty && utf8.encode(n0).length <= 11) {
+      try {
+        final p = base64.decode(g(8));
+        if (!_offen(p)) (kanal0, psk0) = (n0, p);
+      } catch (_) {}
+    }
+    return KopplungChip(id: f[2].toLowerCase(), kanal: kanal, psk: psk, src: g(5), zeit: parseZeit(g(6)), kanal0: kanal0, psk0: psk0);
   }
 
+  // gleiche Prüfung wie schluesselOffen in mesh/funk_schutz.dart (hier ohne Abhängigkeit zum Funk)
+  static bool _offen(List<int> p) =>
+      (p.length != 16 && p.length != 32) || p.every((b) => b == 0) || (p.length == 16 && _std.every((i) => p[i] == _stdBytes[i]));
+  static const _stdBytes = [0xd4, 0xf1, 0xbb, 0x3a, 0x20, 0x29, 0x07, 0x59, 0xf0, 0xbc, 0xff, 0xab, 0xcf, 0x4e, 0x69];
+  static final _std = List.generate(15, (i) => i);
+
   /// Zeile wie gelesen (zum Speichern auf dem Handy)
-  String get zeile => ['MTC1', 'K', id, kanal, base64.encode(psk), src.isEmpty ? '-' : src, zeit == null ? '-' : tzTimeS(zeit!)].join('|');
+  String get zeile => [
+        'MTC1', 'K', id, kanal, base64.encode(psk), src.isEmpty ? '-' : src, zeit == null ? '-' : tzTimeS(zeit!),
+        if (mitEinsatzkanal) ...[kanal0!, base64.encode(psk0!)],
+      ].join('|');
 }

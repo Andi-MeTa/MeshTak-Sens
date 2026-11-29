@@ -66,6 +66,20 @@ List<int> toRadioSetChannel(int myNode, int idx, String name, List<int> psk, {in
   return PB.fBytes(1, pkt);
 }
 
+/// AdminMessage an das eigene Gerät (Port ADMIN_APP 6) – [admin] = fertiges Feld der AdminMessage
+List<int> toRadioAdmin(int myNode, List<int> admin) {
+  final data = [...PB.fVar(1, 6), ...PB.fBytes(2, admin)];
+  final pkt = [...PB.fFix32(2, myNode), ...PB.fBytes(4, data), ...PB.fFix32(6, _rnd.nextInt(0x7FFFFFFF))];
+  return PB.fBytes(1, pkt);
+}
+
+/// set_channel (33) mit fertigen ChannelSettings (roh), Rolle 1 = primär, 2 = zusätzlich, 0 = aus (Platz leeren)
+List<int> toRadioSetChannelRoh(int myNode, int idx, List<int> settings, {required int role}) =>
+    toRadioAdmin(myNode, PB.fBytes(33, [...PB.fVar(1, idx), ...PB.fBytes(2, settings), ...PB.fVar(3, role)]));
+
+/// set_config (34): ein Teil der Config, z. B. [feld] 2 = position, mit dem vollständigen Inhalt [roh]
+List<int> toRadioSetConfig(int myNode, int feld, List<int> roh) => toRadioAdmin(myNode, PB.fBytes(34, PB.fBytes(feld, roh)));
+
 /// zufälliger 256-Bit-Kanalschlüssel
 List<int> randomPsk() {
   final r = Random.secure();
@@ -114,6 +128,7 @@ class RadioEvent {
   ({int reqId, int err})? ack;
   MeshChannel? channel;
   Uint8List? lora; // Config.lora (für den Meshtastic-Kanal-Link)
+  Uint8List? position; // Config.position roh (für Smart Position, alles andere bleibt)
 }
 
 /// Wertet ein FromRadio-Paket aus und pflegt dabei die Node-Liste.
@@ -175,6 +190,7 @@ RadioEvent parseFromRadio(List<int> bytes, Map<String, MeshNode> nodes) {
     try {
       final c = PB.parse(cfg);
       if (c.has(6)) ev.lora = c.b(6);
+      if (c.has(2)) ev.position = c.b(2);
     } catch (_) {}
   }
   final pk = fr.b(2);
