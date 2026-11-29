@@ -42,15 +42,17 @@ List<int> toRadioText(String text, {int to = broadcast, int channel = 0, int? id
 const prioritaetAlarm = 110;
 
 /// Datenpaket an alle auf einem eigenen Port (TZA2: PRIVATE_APP 256). Ohne hop_limit-Feld = 0: niemand leitet weiter.
-/// [vorrang] (Notsignal, Rückzug): want_ack = 1 und Priorität ALERT – dann setzt die Firmware das Hop-Limit ein und
-/// sendet neu, wenn sie kein Weiterleiten hört.
-List<int> toRadioDaten(List<int> payload, {required int port, int to = broadcast, int channel = 0, int? id, bool vorrang = false}) {
+/// [vorrang] (Notsignal, Rückzug): want_ack = 1, Priorität ALERT und Hop-Limit ausdrücklich [hopLimit] (aus der
+/// LoRa-Einstellung des Funkgeräts, sonst 3, höchstens 7) – Firmware vor 2.7.19 setzt es bei Hop-Limit 0 nicht selbst ein.
+List<int> toRadioDaten(List<int> payload, {required int port, int to = broadcast, int channel = 0, int? id, bool vorrang = false, int? hopLimit}) {
+  final hop = (hopLimit == null || hopLimit < 1) ? 3 : hopLimit.clamp(1, 7);
   final data = [...PB.fVar(1, port), ...PB.fBytes(2, payload)];
   final pkt = [
     ...PB.fFix32(2, to),
     if (channel != 0) ...PB.fVar(3, channel),
     ...PB.fBytes(4, data),
     ...PB.fFix32(6, id ?? _rnd.nextInt(0x7FFFFFFF)),
+    if (vorrang) ...PB.fVar(9, hop),
     if (vorrang) ...PB.fVar(10, 1),
     if (vorrang) ...PB.fVar(11, prioritaetAlarm),
   ];

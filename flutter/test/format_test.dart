@@ -82,7 +82,7 @@ void main() {
     expect(EreignisZeile.parse('R45555'), isNull);
   });
 
-  test('Paket: Port 256 an alle auf Kanal 7, ohne Hop-Limit; Vorrang mit want_ack und Priorität ALERT', () {
+  test('Paket: Port 256 an alle auf Kanal 7, ohne Hop-Limit; Vorrang mit Hop-Limit, want_ack und Priorität ALERT', () {
     MeshPacketTeile teile(List<int> b) {
       final mp = PB.parse(PB.parse(b).b(1)!);
       final d = PB.parse(mp.b(4)!);
@@ -92,7 +92,10 @@ void main() {
     final normal = teile(toRadioDaten('D296'.codeUnits, port: tza2Port, channel: 7));
     expect(normal, (port: 256, kanal: 7, hop: null, ack: null, prio: null, to: broadcast));
     final not = teile(toRadioDaten('N1120'.codeUnits, port: tza2Port, channel: 7, vorrang: true));
-    expect(not, (port: 256, kanal: 7, hop: null, ack: 1, prio: 110, to: broadcast));
+    expect(not, (port: 256, kanal: 7, hop: 3, ack: 1, prio: 110, to: broadcast)); // ohne LoRa-Einstellung: 3
+    expect(teile(toRadioDaten([1], port: tza2Port, channel: 7, vorrang: true, hopLimit: 5)).hop, 5);
+    expect(teile(toRadioDaten([1], port: tza2Port, channel: 7, vorrang: true, hopLimit: 9)).hop, 7);
+    expect(teile(toRadioDaten([1], port: tza2Port, channel: 7, hopLimit: 5)).hop, isNull); // Takt: nie weiterleiten
   });
 
   test('Empfang: Port 256 wird als Datenpaket gelesen, nicht als Text', () {

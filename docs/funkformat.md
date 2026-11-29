@@ -26,8 +26,9 @@
 - **Datenpaket auf Port `PRIVATE_APP` (256)** an alle auf Kanal 7 – keine Textnachricht mehr, damit Funkgeräte mit
   Bildschirm die Telemetrie nicht anzeigen. Inhalt kurz, UTF-8, ohne Zeilenumbruch, ≤ 200 Byte, mindestens 2,5 s Abstand.
   Pakete auf Port 256 von anderen Plätzen verwirft Sens.
-- **Kein Weiterleiten** (Hop-Limit 0, Feld nicht gesetzt) – außer **Notsignal `N` und Rückzug `R`**: `want_ack` = 1 und
-  Priorität `ALERT` (110). Die gehen in Sens und im Funkgerät vorn in die Warteschlange und dürfen weitergeleitet werden.
+- **Kein Weiterleiten** (Hop-Limit 0, Feld nicht gesetzt) – außer **Notsignal `N` und Rückzug `R`**: `want_ack` = 1,
+  Priorität `ALERT` (110) und Hop-Limit ausdrücklich gesetzt (aus der LoRa-Einstellung des Funkgeräts, sonst 3, höchstens 7;
+  ältere Firmware vor 2.7.19 setzt es sonst nicht selbst ein). Die gehen in Sens und im Funkgerät vorn in die Warteschlange und dürfen weitergeleitet werden.
 - Meldet das Funkgerät „Sendezeit-Limit“ (Routing-Fehler 9), zeigt Sens „Funkgerät sendet nicht mehr – Sendezeit-Limit erreicht“.
 
 ## Format TZA2 (seit 29.11.2026, Andi: „aufs Minimum komprimiert“)
