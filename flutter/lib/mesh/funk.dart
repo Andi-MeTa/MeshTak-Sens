@@ -22,6 +22,7 @@ import 'ble_link.dart';
 import 'funk_log.dart';
 import 'funk_schutz.dart';
 import 'meshtastic.dart';
+import 'pb.dart';
 import 'wiederverbinden.dart';
 
 export 'funk_schutz.dart' show kanalPlatz, standardKanal;
@@ -44,6 +45,9 @@ class Funk extends ChangeNotifier implements PaSender {
   Timer? _poll, _hb;
   int gesendet = 0, empfangen = 0;
   DateTime? _limitHinweis;
+
+  /// Hop-Limit aus der LoRa-Einstellung des Funkgeräts (Config.lora Feld 8) – für Notsignal und Rückzug
+  int? hopLimit;
 
   /// Callback: Kopplung geändert – das Gerät meldet sich neu an (setzt app.dart)
   void Function()? kopplungGeaendert;
@@ -227,6 +231,12 @@ class Funk extends ChangeNotifier implements PaSender {
       channels.add(ch);
     }
     if (ev.position != null) _positionRoh = ev.position;
+    final lora = ev.lora;
+    if (lora != null) {
+      try {
+        hopLimit = PB.parse(lora).i(8);
+      } catch (_) {}
+    }
     if (ev.configComplete && !_config) {
       _config = true;
       protokoll('Funkgerät bereit ${_myNode == null ? '' : hexId(_myNode!)}');
@@ -332,7 +342,7 @@ class Funk extends ChangeNotifier implements PaSender {
     while (_queue.isNotEmpty && bereit && !schluesselOffen(kopplung!.psk)) {
       final q = _queue.removeAt(0);
       try {
-        await _schreiben(toRadioDaten(utf8.encode(q.zeile), port: pa.tza2Port, channel: kanalPlatz, vorrang: q.vorrang));
+        await _schreiben(toRadioDaten(utf8.encode(q.zeile), port: pa.tza2Port, channel: kanalPlatz, vorrang: q.vorrang, hopLimit: hopLimit));
         gesendet++;
         protokoll('→ ${q.zeile}${q.vorrang ? ' (Vorrang)' : ''}');
         notifyListeners();
