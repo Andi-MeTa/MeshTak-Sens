@@ -1,5 +1,7 @@
 // Funkgerät (Meshtastic über Bluetooth) – nur Kanal 7 „MTAK-PA“.
-// Ungekoppelt mit Standardschlüssel AQ==, nach „Mit Atemschutzüberwachung koppeln“ mit Name und Schlüssel der Überwachung.
+// Nie offen funken (Andi 29.11., Regeln in funk_schutz.dart): Ungekoppelt sendet Sens nichts und richtet keinen Kanal
+// ein. Nach „Mit Atemschutzüberwachung koppeln“ Platz 7 mit Name und Schlüssel der Überwachung, dazu – wenn die
+// Kopplung ihn mitbringt – der private Einsatzkanal auf Platz 0 mit Smart Position.
 // Beim Einrichten wird Platz 7 hart überschrieben; war er mit einem anderen Kanal belegt, gibt es nur einen Hinweis.
 // Gesendet wird höchstens alle 2,5 Sekunden (Funk ist knapp).
 // Reißt die Bluetooth-Verbindung ab, piept Sens und verbindet sich von selbst wieder (wiederverbinden.dart).
@@ -15,12 +17,12 @@ import '../pa/geraet.dart';
 import '../protokoll.dart';
 import 'ble_link.dart';
 import 'funk_log.dart';
+import 'funk_schutz.dart';
 import 'meshtastic.dart';
 import 'wiederverbinden.dart';
 
-const kanalPlatz = 7;
-const standardKanal = 'MTAK-PA';
-const standardSchluessel = [1]; // Meshtastic-Standardschlüssel „AQ==“ (ungekoppelt, jeder hört mit)
+export 'funk_schutz.dart' show kanalPlatz, standardKanal;
+
 const sendeAbstand = Duration(milliseconds: 2500);
 
 class Funk extends ChangeNotifier implements PaSender {
@@ -28,6 +30,10 @@ class Funk extends ChangeNotifier implements PaSender {
   int? _myNode;
   String geraetName = '';
   bool _config = false, kanalBereit = false;
+
+  /// Platz 0 ist offen (Kopplung ohne Einsatzkanal) – Standort und Akku des Funkgeräts gehen offen raus
+  bool platz0Offen = false;
+  List<int>? _positionRoh;
   final channels = <MeshChannel>[];
   final _nodes = <String, MeshNode>{};
   final _queue = <String>[];
@@ -46,15 +52,14 @@ class Funk extends ChangeNotifier implements PaSender {
 
   BluetoothDevice? _letztes;
 
-  /// Kopplung mit der Atemschutzüberwachung (null = Standardschlüssel)
+  /// Kopplung mit der Atemschutzüberwachung (null = nicht gekoppelt, dann wird nicht gefunkt)
   KopplungChip? kopplung;
 
   /// merkt sich die Kopplung für den nächsten Start (null = entkoppelt; setzt app.dart)
   void Function(KopplungChip? k)? kopplungMerken;
 
   String get kanalName => kopplung?.kanal ?? standardKanal;
-  List<int> get kanalSchluessel => kopplung?.psk ?? standardSchluessel;
-  bool get gekoppelt => kopplung != null;
+  bool get gekoppelt => kopplung != null && !schluesselOffen(kopplung!.psk);
   late final wieder = Wiederverbinden(versuch: _nochmal, alarm: () => alarm?.call());
 
   /// TZA1-Zeilen von Kanal 7
@@ -70,15 +75,17 @@ class Funk extends ChangeNotifier implements PaSender {
   /// Funkgerät unerwartet weg, Sens verbindet neu
   bool get getrennt => wieder.aktiv;
   @override
-  bool get bereit => verbunden && kanalBereit;
+  bool get bereit => verbunden && kanalBereit && gekoppelt;
 
   String get zustand => !verbunden
       ? (getrennt ? 'Getrennt – verbinde neu …' : 'Kein Funkgerät')
       : !_config
           ? 'Verbinde …'
-          : kanalBereit
-              ? (gekoppelt ? 'Kanal 7 verschlüsselt' : 'Kanal 7 offen')
-              : 'Richte Kanal 7 ein …';
+          : !gekoppelt
+              ? 'Nicht gekoppelt'
+              : kanalBereit
+                  ? 'Kanal 7 verschlüsselt'
+                  : 'Richte Kanal 7 ein …';
 
   /// von Hand verbinden (Fenster „Funkgerät“)
   Future<void> verbinden(BluetoothDevice dev) async {
@@ -160,6 +167,8 @@ class Funk extends ChangeNotifier implements PaSender {
     _myNode = null;
     _config = false;
     kanalBereit = false;
+    platz0Offen = false;
+    _positionRoh = null;
     channels.clear();
     notifyListeners();
   }
@@ -210,6 +219,7 @@ class Funk extends ChangeNotifier implements PaSender {
       channels.removeWhere((c) => c.idx == ch.idx);
       channels.add(ch);
     }
+    if (ev.position != null) _positionRoh = ev.position;
     if (ev.configComplete && !_config) {
       _config = true;
       protokoll('Funkgerät bereit ${_myNode == null ? '' : hexId(_myNode!)}');
@@ -224,44 +234,57 @@ class Funk extends ChangeNotifier implements PaSender {
     }
   }
 
-  static bool _gleich(List<int> a, List<int> b) => listEquals(a, b);
-
-  /// Platz 7 auf „MTAK-PA“ mit Standardschlüssel setzen – andere Belegung wird überschrieben (nur Hinweis)
+  /// Kanäle nach den Regeln in funk_schutz.dart einrichten: ungekoppelt nichts (offenen MTAK-PA von früher
+  /// leeren), gekoppelt Platz 7 und – wenn mitgegeben – den Einsatzkanal auf Platz 0 mit Smart Position.
   Future<void> _kanalEinrichten() async {
     final node = _myNode;
     if (node == null) return;
-    final c7 = channels.where((c) => c.idx == kanalPlatz).firstOrNull;
-    if (c7 != null && c7.role != 0 && c7.name == kanalName && _gleich(c7.psk, kanalSchluessel)) {
-      kanalBereit = true;
-      protokoll('Kanal 7 „$kanalName“ ist schon eingerichtet');
-      notifyListeners();
-      _pump();
-      return;
+    final e = einrichtung(channels, kopplung, _positionRoh);
+    for (final h in e.hinweise) {
+      _hinweise.add(h);
+      protokoll(h);
     }
-    // MTAK-PA mit altem Schlüssel (früherer Einsatz, andere Kopplung) wird ohne Hinweis erneuert
-    if (c7 != null && c7.role != 0 && c7.name != kanalName) {
-      final alt = c7.name.isEmpty ? 'ohne Namen' : c7.name;
-      _hinweise.add('Kanal 7 war belegt ($alt) – überschrieben mit $kanalName');
-      protokoll('Kanal 7 war belegt ($alt) – wird überschrieben');
+    for (final k in e.kanaele) {
+      await _schreiben(toRadioSetChannelRoh(node, k.idx, k.settings, role: k.role));
+      channels.removeWhere((c) => c.idx == k.idx);
+      if (k.role != 0) channels.add((idx: k.idx, name: k.name, role: k.role, psk: k.idx == 0 ? kopplung!.psk0! : kopplung!.psk));
+      protokoll(k.role == 0 ? 'Platz ${k.idx} geleert' : 'Platz ${k.idx} „${k.name}“ eingerichtet');
     }
-    await _schreiben(toRadioSetChannel(node, kanalPlatz, kanalName, kanalSchluessel));
-    channels.removeWhere((c) => c.idx == kanalPlatz);
-    channels.add((idx: kanalPlatz, name: kanalName, role: 2, psk: kanalSchluessel));
-    kanalBereit = true;
-    protokoll('Kanal 7 „$kanalName“ eingerichtet');
+    // zuletzt: Standort-Einstellung (manche Funkgeräte starten danach neu – Sens verbindet von selbst wieder)
+    final pos = e.position;
+    if (pos != null) {
+      await _schreiben(toRadioSetConfig(node, 2, pos));
+      _positionRoh = pos;
+      protokoll('Smart Position eingestellt (spätestens alle 3 Minuten oder ab 100 m)');
+    }
+    platz0Offen = e.platz0Offen;
+    kanalBereit = e.senden;
+    if (e.senden && e.kanaele.isEmpty) protokoll('Kanal 7 „$kanalName“ ist schon eingerichtet');
     notifyListeners();
-    _pump();
+    if (e.senden) _pump();
   }
 
-  /// Kopplung übernehmen (oder mit null entkoppeln) und Kanal 7 am Funkgerät sofort neu einrichten
+  /// Kopplung übernehmen (oder mit null entkoppeln: Platz 7 leeren) und das Funkgerät sofort neu einrichten.
+  /// Platz 0 bleibt nach dem Entkoppeln, wie er ist (privat) – Sens stellt nie einen offenen Kanal her.
   Future<void> koppeln(KopplungChip? k) async {
     kopplung = k;
     kopplungMerken?.call(k);
     // nie den Schlüssel ins Protokoll – nur seine Kennung
-    protokoll(k == null ? 'Entkoppelt – Kanal 7 wieder mit Standardschlüssel' : 'Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} (Schlüssel ${k.id})');
+    protokoll(k == null ? 'Entkoppelt – Kanal 7 wird geleert, Sens funkt nicht mehr' : 'Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} (Schlüssel ${k.id})');
     if (_config) {
       kanalBereit = false;
+      _queue.clear();
       notifyListeners();
+      if (k == null) {
+        // Platz 7 leeren, auch wenn dort noch der Kanal der Überwachung steht
+        final node = _myNode;
+        final c7 = channels.where((c) => c.idx == kanalPlatz && c.role != 0).firstOrNull;
+        if (node != null && c7 != null && c7.name == standardKanal) {
+          await _schreiben(toRadioSetChannelRoh(node, kanalPlatz, const [], role: 0));
+          channels.removeWhere((c) => c.idx == kanalPlatz);
+          protokoll('Platz 7 geleert');
+        }
+      }
       await _kanalEinrichten();
     } else {
       notifyListeners();
@@ -270,7 +293,7 @@ class Funk extends ChangeNotifier implements PaSender {
 
   @override
   void senden(String zeile) {
-    if (!bereit) return;
+    if (!bereit) return; // bereit heißt auch: gekoppelt, Platz 7 mit eigenem Schlüssel
     // gleiche Meldung nicht doppelt in der Warteschlange
     if (!_queue.contains(zeile)) _queue.add(zeile);
     _pump();
@@ -279,7 +302,7 @@ class Funk extends ChangeNotifier implements PaSender {
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
-    while (_queue.isNotEmpty && bereit) {
+    while (_queue.isNotEmpty && bereit && !schluesselOffen(kopplung!.psk)) {
       final z = _queue.removeAt(0);
       try {
         await _schreiben(toRadioText(z, channel: kanalPlatz));

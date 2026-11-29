@@ -131,17 +131,23 @@ class _StartScreenState extends State<StartScreen> {
       );
 }
 
-/// Kopplung mit der Atemschutzüberwachung: Knopf, solange offen gefunkt wird; danach eine Zeile mit Schloss
+/// Kopplung mit der Atemschutzüberwachung: Knopf, solange nicht gekoppelt (dann funkt Sens nicht); danach eine Zeile mit Schloss
 class _Kopplung extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = funk.kopplung;
     if (k == null) {
-      return OutlinedButton.icon(
-        onPressed: () => zeigeKoppeln(context),
-        icon: const Icon(Icons.link),
-        label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Mit Atemschutzüberwachung koppeln', maxLines: 1)),
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        OutlinedButton.icon(
+          onPressed: () => zeigeKoppeln(context),
+          icon: const Icon(Icons.link),
+          label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Mit Atemschutzüberwachung koppeln', maxLines: 1)),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text('Nicht gekoppelt: Sens funkt nicht. Erst koppeln.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
+        ),
+      ]);
     }
     return InkWell(
       onTap: () => zeigeKoppeln(context),
@@ -149,9 +155,13 @@ class _Kopplung extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Row(children: [
-          const Icon(Icons.lock, color: green, size: 20),
+          Icon(funk.platz0Offen ? Icons.warning_amber : Icons.lock, color: funk.platz0Offen ? orange : green, size: 20),
           const SizedBox(width: 8),
-          Expanded(child: Text('Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} – Kanal 7 verschlüsselt', style: const TextStyle(color: ink))),
+          Expanded(
+              child: Text(
+                  'Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} – Kanal 7 verschlüsselt'
+                  '${funk.platz0Offen ? '. Achtung: Platz 0 offen, Standort geht offen raus' : ''}',
+                  style: const TextStyle(color: ink))),
           const Icon(Icons.chevron_right, color: muted),
         ]),
       ),
