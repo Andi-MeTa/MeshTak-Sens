@@ -1,5 +1,6 @@
 """Ergänzt den von `flutter create` erzeugten Android-Ordner von MeshTAK-Sens:
-Rechte (Bluetooth, NFC, Kamera für den Kopplungs-QR-Code, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“), feste Signatur.
+Rechte (Bluetooth, NFC, Kamera für den Kopplungs-QR-Code, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“),
+NFC-Rückfallnetz (Kanal „sens/nfc“: Vordergrund-Zustellung, Fokus zurück), feste Signatur.
 Vorbild: tool/patch_platforms.py in MeshTAK."""
 import glob, os, re
 
@@ -30,14 +31,20 @@ label = 'MeshTAK-Sens' if branch == 'main' else f'Sens {branch.split("/")[-1]}'[
 m = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', m, count=1)
 open(mf, 'w', encoding='utf-8').write(m)
 
-# ---------- Töne und Vibration ----------
+# ---------- Töne und Vibration, NFC-Rückfallnetz ----------
 acts = glob.glob('android/app/src/main/kotlin/**/MainActivity.kt', recursive=True)
 assert acts, 'MainActivity.kt nicht gefunden'
 act = acts[0]
 pkg = re.search(r'^package\s+([\w.]+)', open(act, encoding='utf-8').read(), re.M).group(1)
 open(act, 'w', encoding='utf-8').write(f'''package {pkg}
 
+import android.app.PendingIntent
+import android.content.Intent
 import android.media.AudioManager
+import android.nfc.NdefRecord
+import android.nfc.NfcAdapter
+import android.nfc.Tag
+import android.nfc.tech.Ndef
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
@@ -50,8 +57,12 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {{
+    private var nfcCh: MethodChannel? = null
+    private var fokusWeg = false
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
         super.configureFlutterEngine(flutterEngine)
+        nfcCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sens/nfc")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sens/signal").setMethodCallHandler {{ call, result ->
             try {{
                 // restdruck: hoher Warnton wie die Pfeife am Pressluftatmer; verbindung: drei tiefe Pieptöne;
@@ -79,6 +90,71 @@ class MainActivity : FlutterActivity() {{
             }} catch (e: Exception) {{
                 result.error("signal", e.toString(), null)
             }}
+        }}
+    }}
+
+    // ---------- NFC-Rückfallnetz (Feldtest 29.11., wie MeshTAK PR #119) ----------
+    // Den Lesemodus richtet nfc_manager ein (lib/nfc/leser.dart). Geht er unterwegs verloren, zeigte Android
+    // „Neues Tag erkannt“, bis die App neu gestartet war. Die Vordergrund-Zustellung fängt den Chip dann ab, solange
+    // Sens vorne ist – liest ihn hier und schickt den Inhalt an Dart. Sens öffnet sich weiter nie durch einen Chip
+    // (kein Eintrag im Manifest), das hier wirkt nur, solange Sens offen ist.
+    override fun onResume() {{
+        super.onResume()
+        vordergrund(true)
+    }}
+
+    override fun onPause() {{
+        vordergrund(false)
+        super.onPause()
+    }}
+
+    // zurück nach einem Fenster von Android (Benachrichtigungen, Rechte-Frage …): Dart meldet den Lesemodus neu an
+    override fun onWindowFocusChanged(hasFocus: Boolean) {{
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) fokusWeg = true
+        else if (fokusWeg) {{ fokusWeg = false; nfcCh?.invokeMethod("fokus", null) }}
+    }}
+
+    override fun onNewIntent(intent: Intent) {{
+        val tag = tagAus(intent)
+        if (tag == null) {{ super.onNewIntent(intent); return }}
+        intent.removeExtra(NfcAdapter.EXTRA_TAG)
+        Thread {{
+            val res = lies(tag)
+            Handler(Looper.getMainLooper()).post {{ nfcCh?.invokeMethod("scan", res) }}
+        }}.start()
+    }}
+
+    private fun vordergrund(an: Boolean) {{
+        val a = NfcAdapter.getDefaultAdapter(this) ?: return
+        try {{
+            if (an) {{
+                val pi = PendingIntent.getActivity(this, 7, Intent(this, javaClass).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                a.enableForegroundDispatch(this, pi, null, null)
+            }} else a.disableForegroundDispatch(this)
+        }} catch (e: Exception) {{
+            android.util.Log.w("Sens", "NFC-Vordergrund " + (if (an) "an" else "aus") + ": " + e)
+        }}
+    }}
+
+    @Suppress("DEPRECATION")
+    private fun tagAus(i: Intent): Tag? =
+        if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag::class.java) else i.getParcelableExtra(NfcAdapter.EXTRA_TAG)
+
+    // läuft im Hintergrund-Thread: Einträge mit Medientyp (MTC1) lesen
+    private fun lies(tag: Tag): Map<String, Any?> {{
+        val n = Ndef.get(tag) ?: return mapOf("eintraege" to listOf<Any>())
+        return try {{
+            val msg = n.cachedNdefMessage ?: run {{
+                n.connect()
+                try {{ n.ndefMessage }} finally {{ try {{ n.close() }} catch (e2: Exception) {{ }} }}
+            }}
+            val recs = (msg?.records ?: arrayOf()).filter {{ it.tnf == NdefRecord.TNF_MIME_MEDIA }}
+                .map {{ mapOf("typ" to String(it.type, Charsets.US_ASCII), "inhalt" to it.payload) }}
+            mapOf("eintraege" to recs)
+        }} catch (e: Exception) {{
+            mapOf("fehler" to e.toString())
         }}
     }}
 }}
