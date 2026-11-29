@@ -23,7 +23,8 @@ flutter/                 die App (Flutter, nur Android)
                          funk_log (Logdatei funk_log.jsonl: jedes Paket Handy ↔ Funkgerät als JSON-Zeile, Zählung
                          „über Funk“), wiederverbinden (Funkgerät weg: Warnton, von selbst neu verbinden)
   lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät, Kopplung K), leser (nfc_manager, Android;
-                         NfcDauer liest, solange Sens im Vordergrund ist), anwenden (was ein Scan bewirkt)
+                         NfcDauer liest, solange Sens im Vordergrund ist, meldet den Lesemodus nach Rückkehr/Fokus neu an,
+                         Rückfallnetz über Kanal „sens/nfc“), anwenden (was ein Scan bewirkt)
   lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
                          status_kopf (Warnungen + Kacheln Träger/Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
@@ -37,8 +38,10 @@ flutter/                 die App (Flutter, nur Android)
                          chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
                          symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),
                          funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test,
-                         kopplung_test (MTC1|K lesen, ungültige ablehnen, nur im Fenster koppeln)
-  tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur)
+                         kopplung_test (MTC1|K lesen, ungültige ablehnen, nur im Fenster koppeln),
+                         nfc_leser_test (Rückfallnetz, Fokus zurück, Android-Teil)
+  tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur,
+                         NFC-Rückfallnetz: Vordergrund-Zustellung, solange Sens vorne ist – kein Eintrag im Manifest)
 docs/                    funkformat.md (Kurzfassung), entscheidungen.md, logo/sens-logo.svg
 keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
 ```
