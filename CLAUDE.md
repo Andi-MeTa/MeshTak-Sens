@@ -2,7 +2,7 @@
 
 Privates Open-Source-Projekt (unkommerziell), Schwester-App von MeshTAK (Repo `Andi-MeTa/MeshTak`).
 Sens simuliert einen **Pressluftatmer** (Atemschutzgerät): Druck am Manometer, Veratmung im Zeitraffer,
-Restdruckwarnung bei 55 bar. Es meldet Druck, Rückzug und ein Lebenszeichen über **Meshtastic (Kanal 7)** an die
+Restdruckwarnung bei 55 bar. Es meldet Druck (als Heartbeat je Takt), Rückzug und Notsignal über **Meshtastic (Kanal 7)** an die
 Atemschutzüberwachung in MeshTAK. Anmelden mit dem NFC-Chip „Person“ (nur Atemschutzgeräteträger).
 Der Nutzer baut nicht selbst: Jede Änderung wird über GitHub Actions gebaut, er lädt die APK aus dem Release.
 
@@ -14,12 +14,14 @@ flutter/                 die App (Flutter, nur Android)
   lib/app.dart           globale Objekte (funk, geraet, signal), Einstellungen speichern, Takt jede Sekunde
   lib/protokoll.dart     kleines Funk-Protokoll zum Nachsehen
   lib/pa/                KERN – das simulierte Gerät, ohne Oberfläche (testbar):
-                         format (Funkformat TZA1: Zeilen P, Q, B), atmung (Veratmung, Belastung, Zeitraffer,
+                         format (Funkformat TZA2, Port 256: Gerät D/d, A, R, X, N; Überwachung H, K, Q, B), atmung (Veratmung, Belastung, Zeitraffer,
                          Restdruck 55 bar), flasche (Flaschen 1x6.8/300 …), geraet (Zustand, Meldungen,
-                         Wiederholen bis Q, Lebenszeichen, „Verbindung verloren“, Befehle),
+                         Anmelden A → K mit Platz, Takt D/d aus der Sammelbake, Ereignisse bis Q, Notsignal/Rückzug mit Vorrang,
+                         Selbstheilung, „Verbindung verloren“ nach 3 Takten + 15 s, Befehle),
                          signal_android (Töne/Vibration über Kanal „sens/signal“)
   lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
-                         funk (Kanal 7 „MTAK-PA“ hart einrichten, nur gekoppelt mit Schlüssel der Überwachung, Senden mit 2,5 s Abstand, Empfang),
+                         funk (Kanal 7 „MTAK-PA“ hart einrichten, nur gekoppelt mit Schlüssel der Überwachung, Senden auf Port 256 mit 2,5 s Abstand,
+                         Vorrang vorn in der Warteschlange, Sendezeit-Limit melden, Empfang),
                          funk_schutz (nie offen funken: offene Schlüssel erkennen, ungekoppelt nichts, Einsatzkanal auf
                          Platz 0 + Smart Position aus der Kopplung – reine Rechnung `einrichtung()`),
                          funk_log (Logdatei funk_log.jsonl: jedes Paket Handy ↔ Funkgerät als JSON-Zeile, Zählung
@@ -34,8 +36,8 @@ flutter/                 die App (Flutter, nur Android)
                          rueckzug_alarm (Rückzug befohlen: Vollbild rot blinkend über allem, bis „Verstanden“),
                          koppeln_sheet („Mit Atemschutzüberwachung koppeln“: Schlüssel für Kanal 7 per NFC oder QR)
   assets/icon/           App-Symbol (Vorschlag B „Funkwellen“), Vorlage docs/logo/sens-logo.svg
-  test/                  format_test (Funkformat), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
-                         Restdruck, Lebenszeichen, Wiederholen, Verbindung verloren, Befehle),
+  test/                  format_test (Funkformat TZA2, Paket Port 256/Vorrang), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
+                         Restdruck, Takt/Bake, Anmelden A/K, Vorrang, Wiederholen, Verbindung verloren, Befehle),
                          bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung),
                          chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
                          symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),

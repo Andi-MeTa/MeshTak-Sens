@@ -1,5 +1,6 @@
 # Entscheidungen (neueste oben)
 
+- 29.11.2026: Funkformat TZA2 statt TZA1 (Andi: „aufs Minimum komprimiert“, MeshTak docs/atemschutz-funk.md): Datenpaket auf Port 256, Takt `D<druck>` je 30 s als Heartbeat (ohne Träger jeder 4. Takt), Sammelbake der Überwachung statt Einzelquittung, nur A/R/X/N werden bestätigt; Notsignal und Rückzug mit Vorrang (want_ack, Priorität ALERT). Sens sendet nur noch TZA2. Neu in Sens: Knopf „Notsignal senden“.
 - 29.11.2026: Nie im offenen Kanal funken (Andi): ungekoppelt sendet Sens nichts und richtet keinen Kanal ein; gekoppelt kommt der private Einsatzkanal aus der Kopplung (`kanal0`, MeshTak PR #123) auf Platz 0 mit Smart Position 3 Min./100 m; Entkoppeln leert Platz 7 und lässt Platz 0 stehen.
 - 29.11.2026: NFC gehärtet wie in MeshTAK: Sens meldet den Lesemodus nach jeder Rückkehr neu an und fängt Chips zusätzlich über die Vordergrund-Zustellung ab, solange es vorne ist – statt Androids „Neues Tag erkannt“; weiterhin kein NFC-Eintrag im Manifest.
 - 28.11.2026: Kopplung mit der Überwachung (MTC1|K) nur bewusst über „Mit Atemschutzüberwachung koppeln“; auf dem Hauptbildschirm gescannt gibt es nur einen Hinweis. Die Zeile liegt im privaten App-Speicher des Handys, ins Protokoll kommt nur die Schlüssel-Kennung, nie der Schlüssel.

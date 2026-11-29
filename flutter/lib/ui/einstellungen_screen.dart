@@ -83,9 +83,11 @@ class _EinstellungenScreenState extends State<EinstellungenScreen> {
                   : 'Nicht gekoppelt: Sens funkt nicht. Nie über einen offenen Kanal – erst mit der Atemschutzüberwachung koppeln. ',
               style: const TextStyle(color: ink)),
           const SizedBox(height: 6),
-          const Text('Gesendet wird jede Minute ein Lebenszeichen, bei jeder Änderung um 10 bar der Druck, '
-              'bei 55 bar „Rückzug“. Die Überwachung bestätigt jede Meldung. Fehlt die Bestätigung 2,5 Minuten lang, piept das Gerät „Verbindung verloren“.',
-              style: TextStyle(color: ink)),
+          Text('Format TZA2, so kurz wie möglich: Je Takt (jetzt ${geraet.takt.inSeconds} s, gibt die Überwachung vor) geht nur der Druck raus, z. B. „D296“ – '
+              'ohne Träger nur jeden 4. Takt. Die Überwachung antwortet allen Geräten mit einer gemeinsamen Bake. '
+              'Bestätigt werden nur Anmeldung, Abmeldung, Rückzug (55 bar) und Notsignal; Rückzug und Notsignal gehen mit Vorrang. '
+              'Hört Sens die Überwachung ${geraet.verlorenNach.inSeconds} Sekunden nicht, piept es „Verbindung verloren“.',
+              style: const TextStyle(color: ink)),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Funk-Logdatei schreiben'),

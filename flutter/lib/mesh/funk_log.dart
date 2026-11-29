@@ -1,7 +1,7 @@
 // Logdatei aller technischen Daten zwischen Sens und dem Funkgerät (Meshtastic über Bluetooth).
 // Eine Zeile je Paket als JSON („JSON-Zeilen“, Datei funk_log.jsonl), in beide Richtungen:
-//   {"t":"2026-11-28T14:53:10.123Z","r":"aus","art":"text","bytes":74,"funk":true,"kanal":7,"port":1,
-//    "nutzlast":52,"an":"!ffffffff","text":"TZA1|P|…"}
+//   {"t":"2026-11-28T14:53:10.123Z","r":"aus","art":"atemschutz","bytes":26,"funk":true,"kanal":7,"port":256,
+//    "nutzlast":4,"an":"!ffffffff","text":"D296"}
 // r: "aus" = Handy → Funkgerät, "ein" = Funkgerät → Handy.
 // funk: true = geht bzw. kam über LoRa (Luft). false = nur zwischen Handy und Funkgerät (Bluetooth),
 //   z. B. Einstellungen lesen, Kanal einrichten, Bluetooth-Lebenszeichen.
@@ -36,6 +36,7 @@ const portNamen = {
   70: 'traceroute',
   71: 'nachbarn',
   73: 'kartenbericht',
+  256: 'atemschutz',
 };
 
 /// Felder von FromRadio (mesh.proto), die nicht über LoRa kommen – nur Auskunft des eigenen Funkgeräts
@@ -72,7 +73,7 @@ Map<String, Object?> _paket(Map<int, List<Object>> mp, {required bool aus}) {
   e['art'] = portNamen[port] ?? 'port_$port';
   e['port'] = port;
   e['nutzlast'] = nutz.length;
-  if (port == 1) e['text'] = utf8.decode(nutz, allowMalformed: true);
+  if (port == 1 || port == 256) e['text'] = utf8.decode(nutz, allowMalformed: true);
   if (!aus) {
     if (mp.has(15) && mp.has(9)) e['sprung'] = mp.i(15)! - mp.i(9)!;
     if (mp.has(8)) e['snr'] = double.parse(f32(mp.i(8)!).toStringAsFixed(1));

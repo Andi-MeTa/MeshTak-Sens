@@ -67,6 +67,22 @@ class _StartScreenState extends State<StartScreen> {
     }
   }
 
+  /// Notsignal wie ein Bewegungslosmelder: geht mit Vorrang an die Überwachung, bis sie bestätigt
+  Future<void> _notsignal() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Notsignal senden?'),
+        content: const Text('Die Überwachung bekommt sofort ein Notsignal mit dem aktuellen Druck. Sens wiederholt es, bis sie es bestätigt.'),
+        actions: [
+          AbbrechenKnopf(onPressed: () => Navigator.pop(c, false)),
+          OkKnopf(onPressed: () => Navigator.pop(c, true), text: 'Senden', gefahr: true),
+        ],
+      ),
+    );
+    if (ok == true) geraet.notsignalAusloesen();
+  }
+
   Future<void> _abmelden() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -123,6 +139,15 @@ class _StartScreenState extends State<StartScreen> {
                   ),
                   const SizedBox(height: 8),
                   _Restzeit(),
+                  if (geraet.angemeldet && !geraet.notsignal) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _notsignal,
+                      style: OutlinedButton.styleFrom(foregroundColor: red, side: const BorderSide(color: red, width: 2), minimumSize: const Size(48, 48)),
+                      icon: const Icon(Icons.sos, color: red),
+                      label: const Text('Notsignal senden', style: TextStyle(color: red)),
+                    ),
+                  ],
                 ]),
               ),
             ),

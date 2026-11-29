@@ -34,8 +34,16 @@ class Warnungen extends StatelessWidget {
       if (g.restdruckWarnung)
         const _Warnung(icon: Icons.warning_amber, titel: 'RESTDRUCK – RÜCKZUG', text: 'Unter $restdruck bar. Sofort den Rückweg antreten.'),
       if (g.leer) const _Warnung(icon: Icons.block, titel: 'FLASCHE LEER', text: 'Kein Druck mehr. Flasche füllen oder Druck am Manometer einstellen.'),
+      if (g.notsignal)
+        _Warnung(
+          icon: Icons.sos,
+          titel: 'NOTSIGNAL GESENDET',
+          text: g.notsignalOffen ? 'Geht mit Vorrang an die Überwachung, bis sie es bestätigt.' : 'Die Überwachung hat das Notsignal erhalten.',
+          knopf: 'Beenden',
+          onKnopf: g.notsignalBeenden,
+        ),
       if (g.verbindungVerloren)
-        const _Warnung(icon: Icons.portable_wifi_off, titel: 'VERBINDUNG VERLOREN', text: 'Seit 2,5 Minuten keine Bestätigung der Atemschutzüberwachung.'),
+        _Warnung(icon: Icons.portable_wifi_off, titel: 'VERBINDUNG VERLOREN', text: 'Seit ${g.verlorenNach.inSeconds} Sekunden hört Sens die Atemschutzüberwachung nicht. Rückzug nur über Sprechfunk.'),
     ]);
   }
 }
@@ -83,9 +91,9 @@ class Zustaende extends StatelessWidget {
     final IconData ueIcon;
     final Color ueFarbe;
     if (!g.angemeldet) {
-      ueText = 'Erst anmelden';
-      ueIcon = Icons.hourglass_empty;
-      ueFarbe = muted;
+      ueText = g.platz != null && g.hoert ? 'Verbunden, ohne Träger' : 'Erst anmelden';
+      ueIcon = g.platz != null && g.hoert ? Icons.link : Icons.hourglass_empty;
+      ueFarbe = g.platz != null && g.hoert ? green : muted;
     } else if (g.verbindungVerloren) {
       ueText = 'Verloren';
       ueIcon = Icons.link_off;
@@ -96,7 +104,7 @@ class Zustaende extends StatelessWidget {
       ueFarbe = muted;
     } else {
       final s = DateTime.now().difference(q).inSeconds;
-      ueText = 'Bestätigt vor ${s < 60 ? '$s s' : '${s ~/ 60} min'}';
+      ueText = 'Gehört vor ${s < 60 ? '$s s' : '${s ~/ 60} min'}';
       ueIcon = Icons.verified;
       ueFarbe = green;
     }

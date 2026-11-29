@@ -1,5 +1,5 @@
-// Das simulierte Gerät: Veratmung, Restdruckwarnung mit Ereignis R, Lebenszeichen, Wiederholen bis Q,
-// „Verbindung verloren“ nach 2,5 Minuten ohne Bestätigung, Befehle der Überwachung.
+// Das simulierte Gerät mit Funk nach TZA2: Anmelden A → K, Takt D/d als Heartbeat, Sammelbake H, Ereignisse
+// R/X/N bis Q, Vorrang, Befehle B, Selbstheilung und „Verbindung verloren“ nach 3 Takten + 15 s.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtak_sens/pa/atmung.dart';
 import 'package:meshtak_sens/pa/flasche.dart';
@@ -10,9 +10,15 @@ class FakeFunk implements PaSender {
   @override
   bool bereit = true;
   final zeilen = <String>[];
+  final vorrang = <String>[];
   @override
-  void senden(String zeile) => zeilen.add(zeile);
-  List<PaZeile> get p => zeilen.map(PaZeile.parse).whereType<PaZeile>().toList();
+  void senden(String zeile, {bool vorrang = false}) {
+    zeilen.add(zeile);
+    if (vorrang) this.vorrang.add(zeile);
+  }
+
+  List<String> art(String a) => zeilen.where((z) => z.startsWith(a)).toList();
+  List<String> get takte => zeilen.where((z) => z.startsWith('D') || z.startsWith('d')).toList();
 }
 
 class FakeSignal implements PaSignal {
@@ -40,198 +46,255 @@ void main() {
     g = PaGeraet(sender: funk, signal: sig, uhr: () => jetzt)..geraet = 'PA-0815';
   });
 
-  /// [s] Sekunden in 1-s-Schritten weiterlaufen lassen
-  void laufen(int s) {
+  /// [s] Sekunden in 1-s-Schritten weiterlaufen lassen; [bake]: Überwachung sendet je 30 s „H3kB“ (Platz 0 gehört)
+  void laufen(int s, {bool bake = false}) {
     for (var i = 0; i < s; i++) {
       jetzt = jetzt.add(const Duration(seconds: 1));
       g.tick();
+      if (bake && jetzt.second % 30 == 15) g.empfangen('H3kB');
     }
   }
 
-  void bestaetigeAlles() {
-    for (final p in funk.p) {
-      g.empfangen(QZeile(geraet: p.geraet, seq: p.seq, zeit: jetzt, src: 'ASÜ').toLine());
-    }
+  /// Gerät koppeln: erster Takt sendet A, Überwachung antwortet K mit Platz 0 in Runde k
+  void koppeln() {
+    laufen(1);
+    final a = EreignisZeile.parse(funk.art('A').last)!;
+    g.empfangen('KkA${a.s}|PA-0815');
   }
 
   test('Veratmung: 6,8 l, mittlere Belastung, Zeitraffer 6× → volle Flasche in rund 8,5 Minuten', () {
     final bps = barProSekunde(Flasche.standard, Belastung.mittel, 6);
     expect(300 / bps / 60, closeTo(8.5, 0.1));
-    expect(barProSekunde(Flasche.standard, Belastung.mittel, 1) * 60, closeTo(5.88, 0.01)); // echt ≈ 5,9 bar/min
+    expect(barProSekunde(Flasche.standard, Belastung.mittel, 1) * 60, closeTo(5.88, 0.01));
     expect(veratmen(1, 10, Flasche.standard, Belastung.schwer, 10), 0);
     expect(sekundenBis(50, 55, Flasche.standard, Belastung.mittel, 6), isNull);
   });
 
-  test('Anmelden sendet A mit Person, pid und Flasche; danach jede Minute ein Lebenszeichen', () {
-    g.anmelden('Max Muster', chipId: '9c0d1e2f');
-    expect(funk.zeilen.single, startsWith('TZA1|P|PA-0815|1|300|A|Max Muster|'));
-    expect(funk.zeilen.single, endsWith('|9c0d1e2f|1x6.8/300'));
-    bestaetigeAlles();
-    laufen(59);
-    expect(funk.p.where((p) => p.ereignis == PaEreignis.lebenszeichen), isEmpty);
+  test('Gleich nach dem Koppeln: A ohne Person, K gibt Platz und Runde, sofort D (beidseitige Erstprüfung)', () {
     laufen(1);
-    expect(funk.p.last.ereignis, PaEreignis.lebenszeichen);
-    expect(funk.p.last.seq, 2);
-  });
-
-  test('Ohne Anmeldung sendet das Gerät nichts', () {
-    g.atmen(true);
-    laufen(120);
-    expect(funk.zeilen, isEmpty);
-    expect(g.bar, lessThan(300));
-  });
-
-  test('Druck-Meldung bei 10 bar Änderung, höchstens alle 15 Sekunden', () {
-    g.anmelden('Max');
-    bestaetigeAlles();
-    funk.zeilen.clear();
-    g.setzeDruck(295);
-    laufen(1);
-    expect(funk.zeilen, isEmpty);
-    g.setzeDruck(290);
-    laufen(1);
-    expect(funk.p.single.ereignis, PaEreignis.druck);
-    expect(funk.p.single.druck, 290);
-    g.setzeDruck(270);
-    laufen(5);
-    expect(funk.p.length, 1); // noch keine 15 s seit der letzten Druck-Meldung
-    laufen(10);
-    expect(funk.p.length, 2);
-    expect(funk.p.last.druck, 270);
-  });
-
-  test('Restdruck: unter 55 bar Ton und Ereignis R, wiederholt alle 10 s bis Q, höchstens 6-mal', () {
-    g.anmelden('Max');
-    bestaetigeAlles();
-    funk.zeilen.clear();
-    g.setzeDruck(56);
-    laufen(1);
-    funk.zeilen.clear();
-    expect(sig.r, 0);
-    g.setzeDruck(55);
-    expect(g.restdruckWarnung, isFalse);
-    g.setzeDruck(54);
-    expect(g.restdruckWarnung, isTrue);
-    expect(sig.r, 1);
-    expect(funk.p.single.ereignis, PaEreignis.rueckzug);
-    expect(funk.p.single.druck, 54);
-    laufen(45);
-    expect(sig.r, greaterThan(5)); // Ton wiederholt sich
-    final r = funk.p.where((p) => p.ereignis == PaEreignis.rueckzug).toList();
-    expect(r.length, 5); // 0 s, 10 s, 20 s, 30 s, 40 s
-    expect(r.map((p) => p.seq).toSet().length, 1); // Wiederholung behält die seq
-    laufen(60);
-    expect(funk.p.where((p) => p.ereignis == PaEreignis.rueckzug).length, 6);
-  });
-
-  test('Q beendet die Wiederholung', () {
-    g.anmelden('Max');
-    laufen(10);
-    expect(funk.p.where((p) => p.ereignis == PaEreignis.anmeldung).length, 2);
-    g.empfangen('TZA1|Q|PA-0815|1|261128T120011Z|ASÜ');
-    laufen(30);
-    expect(funk.p.where((p) => p.ereignis == PaEreignis.anmeldung).length, 2);
-    expect(g.letzteBestaetigung, isNotNull);
-    // Bestätigung für ein anderes Gerät zählt nicht
-    g.empfangen('TZA1|Q|PA-9999|2|261128T120011Z|ASÜ');
+    expect(funk.zeilen.single, 'A1300|PA-0815|-|-|-');
+    g.empfangen('KkA1|PA-0815');
+    expect([g.runde, g.platz], ['k', 0]);
+    expect(funk.zeilen.last, 'D300');
     expect(g.offeneMeldungen, 0);
   });
 
-  test('Atmen im Zeitraffer bis unter 55 bar löst die Warnung von selbst aus', () {
-    g.anmelden('Max');
-    g.setzeDruck(60);
-    g.atmen(true);
+  test('K für ein anderes Gerät oder eine alte Anmeldung zählt nicht', () {
     laufen(1);
-    bestaetigeAlles();
-    laufen(10); // 6× mittel ≈ 0,59 bar/s → nach rund 9 s unter 55
-    expect(g.restdruckWarnung, isTrue);
-    expect(funk.p.any((p) => p.ereignis == PaEreignis.rueckzug), isTrue);
-    laufen(120);
-    expect(g.leer, isTrue);
-    expect(g.atmet, isFalse);
-    expect(g.restdruckWarnung, isFalse); // leer: kein Warnton mehr
+    g.empfangen('KkA1|PA-9999');
+    g.empfangen('KkA5|PA-0815');
+    expect(g.platz, isNull);
+    expect(g.offeneMeldungen, 1);
   });
 
-  test('Verbindung verloren nach 2,5 Minuten ohne Q, Ton alle 10 s, Q beendet es', () {
+  test('Ohne Antwort: A alle 10 s, höchstens 6-mal, danach alle 4 Takte wieder', () {
+    laufen(1);
+    laufen(60);
+    expect(funk.art('A').length, 6);
+    laufen(119);
+    expect(funk.art('A').length, 6);
+    laufen(1);
+    expect(funk.art('A').length, 7);
+  });
+
+  test('Mit Träger: Takt D jede 30 s, kein Paket bei Druckänderung (Zeitraffer erzeugt keine Mehrlast)', () {
+    koppeln();
+    g.anmelden('Max Muster', chipId: '9c0d1e2f');
+    final a = EreignisZeile.parse(funk.zeilen.last)!;
+    expect(funk.zeilen.last, 'A2300|PA-0815|9c0d1e2f|Max Muster|1x6.8/300');
+    g.empfangen('KkA${a.s}|PA-0815');
+    funk.zeilen.clear();
+    g.atmen(true);
+    laufen(120, bake: true);
+    expect(funk.zeilen.length, 4); // nur die Takte
+    expect(funk.takte.every((z) => z.startsWith('D')), isTrue);
+    expect(int.parse(funk.takte.last.substring(1)), lessThan(300));
+  });
+
+  test('Ohne Träger: nur jeden 4. Takt', () {
+    koppeln();
+    funk.zeilen.clear();
+    laufen(240, bake: true);
+    expect(funk.takte.length, 2);
+  });
+
+  test('Bake ohne eigenen Platz: erst d, zweimal direkt nach dem Senden nicht drin → neu anmelden', () {
+    koppeln();
     g.anmelden('Max');
-    bestaetigeAlles();
-    laufen(149);
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    funk.zeilen.clear();
+    // Überwachung hört Platz 0 nicht mehr (nur Platz 1)
+    for (var i = 0; i < 2; i++) {
+      laufen(30);
+      g.empfangen('H3kC');
+    }
+    expect(funk.takte.first, 'D300'); // gerade noch innerhalb von 2 Takten + 15 s
+    expect(funk.art('A'), isNotEmpty); // zweite Bake ohne Platz → neue Anmeldung
+    expect(g.platz, isNull);
+  });
+
+  test('Takt d, wenn die Bake länger als 2 Takte + 15 s nicht kam', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    funk.zeilen.clear();
+    laufen(90);
+    expect(funk.takte.last, startsWith('d'));
+    expect(g.hoert, isFalse);
+  });
+
+  test('Bake mit anderer Runde: Überwachung neu gestartet → neu anmelden', () {
+    koppeln();
+    funk.zeilen.clear();
+    g.empfangen('H3zB');
+    expect(funk.art('A').single, 'A2300|PA-0815|-|-|-');
+    g.empfangen('KzC2|PA-0815');
+    expect([g.runde, g.platz], ['z', 2]);
+  });
+
+  test('Takt kommt aus der Bake: H6 → 60 s', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    g.empfangen('H6kB');
+    funk.zeilen.clear();
+    laufen(59);
+    expect(funk.takte, isEmpty);
+    laufen(1);
+    expect(funk.takte.length, 1);
+  });
+
+  test('Restdruck: unter 55 bar R mit Vorrang, alle 10 s bis Q, nach 6 Versuchen alle 30 s weiter', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    g.setzeDruck(56);
+    funk.zeilen.clear();
+    g.setzeDruck(54);
+    expect(g.restdruckWarnung, isTrue);
+    expect(sig.r, 1);
+    final r = EreignisZeile.parse(funk.zeilen.single)!;
+    expect([r.ereignis, r.druck], [PaEreignis.rueckzug, 54]);
+    expect(funk.vorrang, [funk.zeilen.single]);
+    laufen(50, bake: true);
+    expect(funk.art('R').length, 6);
+    expect(funk.art('R').toSet().length, 1); // Wiederholung behält das Folgezeichen
+    laufen(30, bake: true);
+    expect(funk.art('R').length, 7); // gibt nicht auf
+    g.empfangen('QkA${r.s}');
+    laufen(120, bake: true);
+    expect(funk.art('R').length, 7);
+  });
+
+  test('Notsignal: N mit Vorrang bis Q, Q für einen anderen Platz zählt nicht', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    funk.zeilen.clear();
+    g.notsignalAusloesen();
+    final n = EreignisZeile.parse(funk.zeilen.single)!;
+    expect(n.ereignis, PaEreignis.notsignal);
+    expect(funk.vorrang.single, funk.zeilen.single);
+    expect(g.notsignalOffen, isTrue);
+    g.empfangen('QkB${n.s}');
+    expect(g.notsignalOffen, isTrue);
+    g.empfangen('QkA${n.s}');
+    expect(g.notsignalOffen, isFalse);
+    expect(g.notsignal, isTrue); // am Gerät bleibt es sichtbar, bis „Beenden“
+  });
+
+  test('Ereignisse zählen als Lebenszeichen: nach R kommt der nächste Takt erst 30 s später', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    laufen(20, bake: true);
+    funk.zeilen.clear();
+    g.setzeDruck(54);
+    g.empfangen('QkA${EreignisZeile.parse(funk.zeilen.single)!.s}');
+    laufen(29, bake: true);
+    expect(funk.takte, isEmpty);
+    laufen(1, bake: true);
+    expect(funk.takte.length, 1);
+  });
+
+  test('Abmelden: X bis Q, höchstens 6-mal; danach nur noch jeden 4. Takt', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    g.setzeDruck(180);
+    funk.zeilen.clear();
+    g.abmelden();
+    expect(funk.zeilen.single, matches(RegExp(r'^X\d180$')));
+    expect(g.angemeldet, isFalse);
+    laufen(70, bake: true);
+    expect(funk.art('X').length, 6);
+  });
+
+  test('Befehle: Rückzug befohlen (Alarm + R mit Vorrang), Wiederholung gleiches n ohne neuen Alarm, Druck abfragen', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    funk.zeilen.clear();
+    g.empfangen('BkAR1');
+    expect(g.rueckzugBefohlen, isTrue);
+    expect(sig.b, 1);
+    final r = funk.zeilen.single;
+    expect(r, startsWith('R'));
+    expect(funk.vorrang, [r]);
+    laufen(9);
+    expect(sig.b, 4); // Alarm alle 3 s
+    g.rueckzugQuittieren();
+    funk.zeilen.clear();
+    g.empfangen('BkAR1'); // dieselbe Zeile noch einmal
+    expect(g.rueckzugBefohlen, isFalse);
+    expect(funk.zeilen.single, r);
+    g.empfangen('BkBR2'); // anderer Platz
+    expect(g.rueckzugBefohlen, isFalse);
+    g.empfangen('BkAR2'); // neuer Befehl
+    expect(g.rueckzugBefohlen, isTrue);
+    funk.zeilen.clear();
+    g.empfangen('BkAD3');
+    expect(funk.zeilen.single, 'D300');
+  });
+
+  test('Verbindung verloren nach 3 Takten + 15 s ohne Bake, Ton alle 10 s, Bake beendet es', () {
+    koppeln();
+    g.anmelden('Max');
+    g.empfangen('KkA${EreignisZeile.parse(funk.zeilen.last)!.s}|PA-0815');
+    laufen(104);
     expect(g.verbindungVerloren, isFalse);
     laufen(1);
     expect(g.verbindungVerloren, isTrue);
     expect(sig.v, 1);
     laufen(20);
     expect(sig.v, 3);
-    final l = funk.p.last;
-    g.empfangen(QZeile(geraet: 'PA-0815', seq: l.seq, zeit: jetzt).toLine());
+    g.empfangen('H3kB');
     expect(g.verbindungVerloren, isFalse);
-    laufen(30);
-    expect(sig.v, 3);
   });
 
-  test('Üben ohne Funkgerät: keine Warnung „Verbindung verloren“', () {
-    funk.bereit = false;
-    g.anmelden('Max');
-    laufen(300);
-    expect(g.verbindungVerloren, isFalse);
+  test('Ohne Träger kein Piepen, Üben ohne Funkgerät: nichts gesendet, keine Warnung', () {
+    koppeln();
+    laufen(400);
+    expect(sig.v, 0);
+    final f2 = FakeFunk()..bereit = false;
+    final g2 = PaGeraet(sender: f2, signal: sig, uhr: () => jetzt)..anmelden('Max');
+    for (var i = 0; i < 300; i++) {
+      jetzt = jetzt.add(const Duration(seconds: 1));
+      g2.tick();
+    }
+    g2.setzeDruck(50);
+    expect(f2.zeilen, isEmpty);
+    expect(g2.verbindungVerloren, isFalse);
     expect(sig.v, 0);
   });
 
-  test('Befehle der Überwachung: Rückzug befohlen (Ton + R) und Druck abfragen (D)', () {
-    g.anmelden('Max');
-    bestaetigeAlles();
+  test('Neue Kopplung vergisst Platz und Runde und stellt sich neu vor', () {
+    koppeln();
     funk.zeilen.clear();
-    g.empfangen('TZA1|B|PA-0815|R|261128T120010Z|ASÜ');
-    expect(g.rueckzugBefohlen, isTrue);
-    expect(sig.b, 1);
-    expect(funk.p.single.ereignis, PaEreignis.rueckzug);
-    g.rueckzugQuittieren();
-    expect(g.rueckzugBefohlen, isFalse);
-    g.empfangen('TZA1|B|PA-0815|D|261128T120020Z|ASÜ');
-    expect(funk.p.last.ereignis, PaEreignis.druck);
-    g.empfangen('TZA1|B|PA-0001|R|261128T120020Z|ASÜ'); // anderes Gerät
-    expect(g.rueckzugBefohlen, isFalse);
-  });
-
-  test('Rückzug befohlen: Alarm alle 3 s bis „Verstanden“, Restdruckton schweigt solange, doppelte Zeile alarmiert nicht neu', () {
-    g.anmelden('Max');
-    bestaetigeAlles();
-    g.setzeDruck(50); // Restdruck
-    sig.r = 0;
-    g.empfangen('TZA1|B|PA-0815|R|261128T120010Z|ASÜ');
-    expect(sig.b, 1);
-    laufen(9);
-    expect(sig.b, 4); // nach 3, 6, 9 s wieder
-    expect(sig.r, 0);
-    // Funk wiederholt dieselbe Zeile: wieder mit R antworten, aber nicht neu alarmieren
-    funk.zeilen.clear();
-    g.rueckzugQuittieren();
-    g.empfangen('TZA1|B|PA-0815|R|261128T120010Z|ASÜ');
-    expect(g.rueckzugBefohlen, isFalse);
-    expect(funk.p.single.ereignis, PaEreignis.rueckzug);
-    laufen(6);
-    expect(sig.b, 4);
-    expect(sig.r, greaterThan(0)); // jetzt wieder der Restdruckton
-    // neuer Befehl (andere Zeit) alarmiert wieder
-    g.empfangen('TZA1|B|PA-0815|R|261128T120100Z|ASÜ');
-    expect(g.rueckzugBefohlen, isTrue);
-  });
-
-  test('Abmelden sendet X und wiederholt bis Q, auch wenn niemand mehr angemeldet ist', () {
-    g.anmelden('Max');
-    bestaetigeAlles();
-    funk.zeilen.clear();
-    g.setzeDruck(180);
-    g.abmelden();
-    expect(funk.p.single.ereignis, PaEreignis.abmeldung);
-    expect(funk.p.single.druck, 180);
-    expect(funk.p.single.person, 'Max');
-    expect(g.angemeldet, isFalse);
-    laufen(10);
-    expect(funk.p.length, 2);
-    g.empfangen(QZeile(geraet: 'PA-0815', seq: funk.p.last.seq, zeit: jetzt).toLine());
-    laufen(30);
-    expect(funk.p.length, 2);
+    g.neuGekoppelt();
+    expect(g.platz, isNull);
+    laufen(1);
+    expect(funk.art('A').length, 1);
   });
 
   test('Druck von Hand: 1-bar-Schritte mit Klick, Grenzen 0 bis Fülldruck + 30', () {
