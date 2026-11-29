@@ -12,7 +12,7 @@ class _Funk implements PaSender {
   @override
   bool get bereit => false;
   @override
-  void senden(String zeile) {}
+  void senden(String zeile, {bool vorrang = false}) {}
 }
 
 // Beispiel aus docs/nfc-format.md (MeshTak)

@@ -28,6 +28,7 @@ Future<void> appStarten() async {
   signal.ton = sp.getBool('ton') ?? true;
   await sp.setString('geraet', geraet.geraet);
   funk.zeilen.listen(geraet.empfangen);
+  funk.kopplungGeaendert = geraet.neuGekoppelt;
   funk.hinweise.listen(zeigeHinweis);
   funk.alarm = signal.funkGetrennt;
   funk.merken = (id) => id == null ? sp.remove('funkgeraet') : sp.setString('funkgeraet', id);

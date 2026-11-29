@@ -3,10 +3,13 @@
 // ein. Nach „Mit Atemschutzüberwachung koppeln“ Platz 7 mit Name und Schlüssel der Überwachung, dazu – wenn die
 // Kopplung ihn mitbringt – der private Einsatzkanal auf Platz 0 mit Smart Position.
 // Beim Einrichten wird Platz 7 hart überschrieben; war er mit einem anderen Kanal belegt, gibt es nur einen Hinweis.
-// Gesendet wird höchstens alle 2,5 Sekunden (Funk ist knapp).
+// Gesendet wird höchstens alle 2,5 Sekunden (Funk ist knapp), Format TZA2 als Datenpaket auf Port 256 (nicht als
+// Textnachricht, damit Funkgeräte mit Bildschirm es nicht anzeigen). Notsignal und Rückzug gehen vorn in die
+// Warteschlange, mit Empfangsbestätigung und Priorität ALERT; von einer Takt-Meldung zählt nur die neueste.
 // Reißt die Bluetooth-Verbindung ab, piept Sens und verbindet sich von selbst wieder (wiederverbinden.dart).
 // Jedes Paket zwischen Handy und Funkgerät landet in der Logdatei (funk_log.dart).
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_ultra/flutter_blue_ultra.dart';
@@ -36,10 +39,14 @@ class Funk extends ChangeNotifier implements PaSender {
   List<int>? _positionRoh;
   final channels = <MeshChannel>[];
   final _nodes = <String, MeshNode>{};
-  final _queue = <String>[];
+  final _queue = <({String zeile, bool vorrang})>[];
   bool _pumping = false, _draining = false, _again = false;
   Timer? _poll, _hb;
   int gesendet = 0, empfangen = 0;
+  DateTime? _limitHinweis;
+
+  /// Callback: Kopplung geändert – das Gerät meldet sich neu an (setzt app.dart)
+  void Function()? kopplungGeaendert;
 
   /// Logdatei aller Pakete zwischen Handy und Funkgerät
   final log = FunkLog();
@@ -62,7 +69,7 @@ class Funk extends ChangeNotifier implements PaSender {
   bool get gekoppelt => kopplung != null && !schluesselOffen(kopplung!.psk);
   late final wieder = Wiederverbinden(versuch: _nochmal, alarm: () => alarm?.call());
 
-  /// TZA1-Zeilen von Kanal 7
+  /// TZA2-Zeilen von Kanal 7 (Port 256)
   final _zeilen = StreamController<String>.broadcast();
   Stream<String> get zeilen => _zeilen.stream;
 
@@ -225,8 +232,19 @@ class Funk extends ChangeNotifier implements PaSender {
       protokoll('Funkgerät bereit ${_myNode == null ? '' : hexId(_myNode!)}');
       _kanalEinrichten();
     }
-    final t = ev.text;
-    if (t != null && t.channel == kanalPlatz && t.text.trim().startsWith('${pa.vorsatz}|')) {
+    final a = ev.ack;
+    if (a != null && a.err == 9) {
+      // DUTY_CYCLE_LIMIT: das Funkgerät hat das Paket verworfen – deutlich zeigen, nicht still weitermachen
+      protokoll('Funkgerät im Sendezeit-Limit – Paket verworfen');
+      final j = DateTime.now();
+      if (_limitHinweis == null || j.difference(_limitHinweis!) > const Duration(minutes: 1)) {
+        _limitHinweis = j;
+        _hinweise.add('Funkgerät sendet nicht mehr – Sendezeit-Limit erreicht');
+      }
+    }
+    final t = ev.daten;
+    // nur Platz 7 zählt; Port 256 von anderen Plätzen wird verworfen
+    if (t != null && t.channel == kanalPlatz && t.port == pa.tza2Port && t.text.trim().isNotEmpty) {
       empfangen++;
       protokoll('← ${t.text.trim()}');
       _zeilen.add(t.text.trim());
@@ -269,6 +287,7 @@ class Funk extends ChangeNotifier implements PaSender {
   Future<void> koppeln(KopplungChip? k) async {
     kopplung = k;
     kopplungMerken?.call(k);
+    kopplungGeaendert?.call();
     // nie den Schlüssel ins Protokoll – nur seine Kennung
     protokoll(k == null ? 'Entkoppelt – Kanal 7 wird geleert, Sens funkt nicht mehr' : 'Gekoppelt mit ${k.src.isEmpty ? 'Überwachung' : k.src} (Schlüssel ${k.id})');
     if (_config) {
@@ -292,10 +311,18 @@ class Funk extends ChangeNotifier implements PaSender {
   }
 
   @override
-  void senden(String zeile) {
+  void senden(String zeile, {bool vorrang = false}) {
     if (!bereit) return; // bereit heißt auch: gekoppelt, Platz 7 mit eigenem Schlüssel
-    // gleiche Meldung nicht doppelt in der Warteschlange
-    if (!_queue.contains(zeile)) _queue.add(zeile);
+    // gleiche Meldung nicht doppelt; von Takt-Meldungen (D/d) zählt nur die neueste
+    final takt = zeile.startsWith('D') || zeile.startsWith('d');
+    _queue.removeWhere((q) => q.zeile == zeile || (takt && (q.zeile.startsWith('D') || q.zeile.startsWith('d'))));
+    final e = (zeile: zeile, vorrang: vorrang);
+    if (vorrang) {
+      // vorn einreihen, hinter schon wartende Vorrang-Meldungen
+      _queue.insert(_queue.where((q) => q.vorrang).length, e);
+    } else {
+      _queue.add(e);
+    }
     _pump();
   }
 
@@ -303,11 +330,11 @@ class Funk extends ChangeNotifier implements PaSender {
     if (_pumping) return;
     _pumping = true;
     while (_queue.isNotEmpty && bereit && !schluesselOffen(kopplung!.psk)) {
-      final z = _queue.removeAt(0);
+      final q = _queue.removeAt(0);
       try {
-        await _schreiben(toRadioText(z, channel: kanalPlatz));
+        await _schreiben(toRadioDaten(utf8.encode(q.zeile), port: pa.tza2Port, channel: kanalPlatz, vorrang: q.vorrang));
         gesendet++;
-        protokoll('→ $z');
+        protokoll('→ ${q.zeile}${q.vorrang ? ' (Vorrang)' : ''}');
         notifyListeners();
       } catch (e) {
         protokoll('Senden fehlgeschlagen: $e');

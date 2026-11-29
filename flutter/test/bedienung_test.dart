@@ -63,7 +63,11 @@ void main() {
     await t.pumpWidget(MaterialApp(theme: buildTheme(), builder: (c, child) => RueckzugAlarm(child: child!), home: const StartScreen()));
     expect(find.byType(RueckzugVollbild), findsNothing);
     geraet.anmelden('Max');
-    geraet.empfangen('TZA1|B|${geraet.geraet}|R|261128T120010Z|ASÜ');
+    // Platz 0 in Runde k (sonst kam das per K), dann Rückzug-Befehl an Platz 0
+    geraet
+      ..runde = 'k'
+      ..platz = 0;
+    geraet.empfangen('BkAR1');
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byType(RueckzugVollbild), findsOneWidget);
     expect(find.text('RÜCKZUG'), findsOneWidget);

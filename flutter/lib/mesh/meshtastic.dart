@@ -2,7 +2,7 @@
 // Meshtastic-Client-Schnittstelle (Auszug aus meshtastic/mesh.proto):
 //   ToRadio{packet=1, want_config_id=3, heartbeat=7}
 //   FromRadio{packet=2, my_info=3, node_info=4, config=5, config_complete_id=7, channel=10}
-//   MeshPacket{from=1 fixed32, to=2 fixed32, channel=3, decoded=4, encrypted=5, id=6 fixed32, rx_snr=8, hop_limit=9, want_ack=10, hop_start=15}
+//   MeshPacket{from=1 fixed32, to=2 fixed32, channel=3, decoded=4, encrypted=5, id=6 fixed32, rx_snr=8, hop_limit=9, want_ack=10, priority=11, hop_start=15}
 //   Data{portnum=1, payload=2, request_id=6}
 //   NodeInfo{num=1, user=2, position=3, snr=4, last_heard=5, hops_away=9};  User{id=1, long_name=2, short_name=3}
 //   Position{latitude_i=1, longitude_i=2 (sfixed32 ×1e-7), altitude=3, time=4}
@@ -34,6 +34,25 @@ List<int> toRadioText(String text, {int to = broadcast, int channel = 0, int? id
     ...PB.fBytes(4, data),
     ...PB.fFix32(6, id ?? _rnd.nextInt(0x7FFFFFFF)),
     if (ack) ...PB.fVar(10, 1),
+  ];
+  return PB.fBytes(1, pkt);
+}
+
+/// Priorität ALERT (MeshPacket.Priority) – sortiert das Paket in der Warteschlange des eigenen Funkgeräts nach vorn
+const prioritaetAlarm = 110;
+
+/// Datenpaket an alle auf einem eigenen Port (TZA2: PRIVATE_APP 256). Ohne hop_limit-Feld = 0: niemand leitet weiter.
+/// [vorrang] (Notsignal, Rückzug): want_ack = 1 und Priorität ALERT – dann setzt die Firmware das Hop-Limit ein und
+/// sendet neu, wenn sie kein Weiterleiten hört.
+List<int> toRadioDaten(List<int> payload, {required int port, int to = broadcast, int channel = 0, int? id, bool vorrang = false}) {
+  final data = [...PB.fVar(1, port), ...PB.fBytes(2, payload)];
+  final pkt = [
+    ...PB.fFix32(2, to),
+    if (channel != 0) ...PB.fVar(3, channel),
+    ...PB.fBytes(4, data),
+    ...PB.fFix32(6, id ?? _rnd.nextInt(0x7FFFFFFF)),
+    if (vorrang) ...PB.fVar(10, 1),
+    if (vorrang) ...PB.fVar(11, prioritaetAlarm),
   ];
   return PB.fBytes(1, pkt);
 }
@@ -123,6 +142,9 @@ class RadioEvent {
   bool nodesChanged = false;
   bool encrypted = false;
   ({int from, int to, int channel, int id, String text})? text;
+
+  /// Datenpaket auf einem eigenen Port (TZA2: 256), Inhalt als Text
+  ({int from, int channel, int port, String text})? daten;
   int? port;
   int? from;
   ({int reqId, int err})? ack;
@@ -214,11 +236,14 @@ RadioEvent parseFromRadio(List<int> bytes, Map<String, MeshNode> nodes) {
     final payload = d.b(2);
     if (port == 1 && payload != null) {
       ev.text = (from: from, to: mp.i(2) ?? broadcast, channel: mp.i(3) ?? 0, id: mp.i(6) ?? 0, text: utf8.decode(payload, allowMalformed: true));
+    } else if (port >= 256 && port < 512 && payload != null) {
+      ev.daten = (from: from, channel: mp.i(3) ?? 0, port: port, text: utf8.decode(payload, allowMalformed: true));
     } else if (port == 3 && payload != null) {
       pos(from, PB.parse(payload));
     } else if (port == 4 && payload != null) {
       user(from, PB.parse(payload));
     } else if (port == 5 && payload != null && d.has(6)) {
+      // Routing.error_reason (3): 9 = DUTY_CYCLE_LIMIT (Sendezeit-Limit)
       final r = PB.parse(payload);
       ev.ack = (reqId: d.i(6)!, err: r.i(3) ?? 0);
     }
