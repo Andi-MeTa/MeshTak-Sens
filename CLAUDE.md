@@ -30,7 +30,7 @@ flutter/                 die App (Flutter, nur Android)
                          NfcDauer liest, solange Sens im Vordergrund ist, meldet den Lesemodus nach Rückkehr/Fokus neu an,
                          Rückfallnetz über Kanal „sens/nfc“), anwenden (was ein Scan bewirkt)
   lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
-                         status_kopf (Warnungen + Kacheln Träger/Funk/Überwachung), anmelden_sheet (NFC-Chip,
+                         status_kopf (Warnungen + Kacheln: oben groß Träger und Atemschutzgerät mit Kennung/Modell/Flasche, darunter Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
                          hinweis (Hinweis-Streifen unter der Titelleiste),
                          rueckzug_alarm (Rückzug befohlen: Vollbild rot blinkend über allem, bis „Verstanden“),
@@ -38,7 +38,7 @@ flutter/                 die App (Flutter, nur Android)
   assets/icon/           App-Symbol (Vorschlag B „Funkwellen“), Vorlage docs/logo/sens-logo.svg
   test/                  format_test (Funkformat TZA2, Paket Port 256/Vorrang), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
                          Restdruck, Takt/Bake, Anmelden A/K, Vorrang, Wiederholen, Verbindung verloren, Befehle),
-                         bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung),
+                         bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung, Atemschutzgerät groß neben dem Träger),
                          chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
                          symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),
                          funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test,

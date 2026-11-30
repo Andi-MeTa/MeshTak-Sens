@@ -1,5 +1,5 @@
 // Oben auf dem Hauptbildschirm: Warnungen (Funkgerät getrennt, Rückzug, Verbindung verloren) und drei Zustände
-// (Person, Funkgerät, Überwachung). Bedeutung immer mit Symbol und Text, nie nur über Farbe.
+// (Träger und Atemschutzgerät groß, darunter Funkgerät und Überwachung). Bedeutung immer mit Symbol und Text, nie nur über Farbe.
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -78,10 +78,11 @@ class _Warnung extends StatelessWidget {
       );
 }
 
-/// Drei Zustände in einer Zeile: Wer trägt das Gerät, Funkgerät, Bestätigung der Überwachung
+/// Zustände: oben groß Träger und Atemschutzgerät, darunter Funkgerät und Bestätigung der Überwachung
 class Zustaende extends StatelessWidget {
   final VoidCallback onPerson, onFunk;
-  const Zustaende({super.key, required this.onPerson, required this.onFunk});
+  final VoidCallback? onGeraet;
+  const Zustaende({super.key, required this.onPerson, required this.onFunk, this.onGeraet});
 
   @override
   Widget build(BuildContext context) {
@@ -108,28 +109,50 @@ class Zustaende extends StatelessWidget {
       ueIcon = Icons.verified;
       ueFarbe = green;
     }
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Expanded(
-        child: _Kachel(
-          icon: g.angemeldet ? Icons.person : Icons.nfc,
-          titel: 'Träger',
-          text: g.angemeldet ? g.person : 'Anmelden',
-          farbe: g.angemeldet ? green : orange,
-          onTap: onPerson,
-        ),
+    // Oben groß: wer trägt welches Gerät (beides gleich wichtig), darunter Funk und Überwachung
+    final unterGeraet = [if (g.modell.isNotEmpty) g.modell, 'Flasche ${g.flasche.text}'].join(' · ');
+    return Column(children: [
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: _Kachel(
+              icon: g.angemeldet ? Icons.person : Icons.nfc,
+              titel: 'Träger',
+              text: g.angemeldet ? g.person : 'Anmelden',
+              unter: g.angemeldet ? 'Angemeldet' : 'Personen-Chip scannen',
+              farbe: g.angemeldet ? green : orange,
+              gross: true,
+              onTap: onPerson,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _Kachel(
+              icon: Icons.masks,
+              titel: 'Atemschutzgerät',
+              text: g.geraet,
+              unter: unterGeraet,
+              farbe: g.angemeldet ? green : navy,
+              gross: true,
+              onTap: onGeraet,
+            ),
+          ),
+        ]),
       ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: _Kachel(
-          icon: f.bereit ? Icons.cell_tower : Icons.bluetooth_disabled,
-          titel: 'Funk',
-          text: f.verbunden || f.getrennt ? f.zustand : 'Verbinden',
-          farbe: f.bereit ? green : f.getrennt ? red : f.verbunden && f.gekoppelt ? muted : orange,
-          onTap: onFunk,
+      const SizedBox(height: 8),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: _Kachel(
+            icon: f.bereit ? Icons.cell_tower : Icons.bluetooth_disabled,
+            titel: 'Funk',
+            text: f.verbunden || f.getrennt ? f.zustand : 'Verbinden',
+            farbe: f.bereit ? green : f.getrennt ? red : f.verbunden && f.gekoppelt ? muted : orange,
+            onTap: onFunk,
+          ),
         ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(child: _Kachel(icon: ueIcon, titel: 'Überwachung', text: ueText, farbe: ueFarbe)),
+        const SizedBox(width: 8),
+        Expanded(child: _Kachel(icon: ueIcon, titel: 'Überwachung', text: ueText, farbe: ueFarbe)),
+      ]),
     ]);
   }
 }
@@ -137,9 +160,11 @@ class Zustaende extends StatelessWidget {
 class _Kachel extends StatelessWidget {
   final IconData icon;
   final String titel, text;
+  final String? unter; // zweite, kleinere Zeile (z. B. Modell und Flasche)
   final Color farbe;
+  final bool gross; // Träger und Gerät: größere Schrift
   final VoidCallback? onTap;
-  const _Kachel({required this.icon, required this.titel, required this.text, required this.farbe, this.onTap});
+  const _Kachel({required this.icon, required this.titel, required this.text, required this.farbe, this.unter, this.gross = false, this.onTap});
   @override
   Widget build(BuildContext context) => Material(
         color: card,
@@ -151,12 +176,19 @@ class _Kachel extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(icon, size: 20, color: farbe == orange ? rust : farbe),
+                Icon(icon, size: gross ? 24 : 20, color: farbe == orange ? rust : farbe),
                 const SizedBox(width: 6),
                 Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(titel.toUpperCase(), maxLines: 1, style: const TextStyle(fontSize: 11, color: rust, fontWeight: FontWeight.w700, letterSpacing: 0.8)))),
               ]),
               const SizedBox(height: 4),
-              Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: ink, fontWeight: FontWeight.w600)),
+              Text(text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: gross ? 22 : 14, color: ink, fontWeight: gross ? FontWeight.w800 : FontWeight.w600)),
+              if (unter != null) ...[
+                const SizedBox(height: 2),
+                Text(unter!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: muted)),
+              ],
             ]),
           ),
         ),
