@@ -37,6 +37,8 @@ jobs:
       ZIEL: ${{ github.ref_name == 'main' && 'android-arm,android-arm64' || 'android-arm64' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # Schlüssel für GitHub nicht im Ordner liegen lassen (Sicherheitsprüfung 30.11.)
       - uses: actions/setup-java@v4
         if: env.APK == 'true'
         with:
@@ -45,6 +47,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.1   # festgeschrieben wie in MeshTAK (gleicher Stand, keine ungeprüfte neue Version)
           cache: true
       - name: Plattform-Ordner erzeugen
         run: |

@@ -101,20 +101,6 @@ List<int> toRadioSetChannelRoh(int myNode, int idx, List<int> settings, {require
 /// set_config (34): ein Teil der Config, z. B. [feld] 2 = position, mit dem vollständigen Inhalt [roh]
 List<int> toRadioSetConfig(int myNode, int feld, List<int> roh) => toRadioAdmin(myNode, PB.fBytes(34, PB.fBytes(feld, roh)));
 
-/// zufälliger 256-Bit-Kanalschlüssel
-List<int> randomPsk() {
-  final r = Random.secure();
-  return List.generate(32, (_) => r.nextInt(256));
-}
-
-/// Link wie aus der Meshtastic-App „Kanal teilen“ – mit add=true wird der Kanal ergänzt statt ersetzt
-String meshtasticChannelUrl(String name, List<int> psk, Uint8List? lora, {bool add = true}) {
-  final settings = [...PB.fBytes(2, psk), ...PB.fBytes(3, utf8.encode(name))];
-  final set = [...PB.fBytes(1, settings), if (lora != null) ...PB.fBytes(2, lora)];
-  final b64 = base64Url.encode(set).replaceAll('=', '');
-  return 'https://meshtastic.org/e/${add ? '?add=true' : ''}#$b64';
-}
-
 class MeshNode {
   final String id;
   String? long, short;
@@ -151,7 +137,7 @@ class RadioEvent {
   int? from;
   ({int reqId, int err})? ack;
   MeshChannel? channel;
-  Uint8List? lora; // Config.lora (für den Meshtastic-Kanal-Link)
+  Uint8List? lora; // Config.lora (Hop-Limit für Notsignal und Rückzug)
   Uint8List? position; // Config.position roh (für Smart Position, alles andere bleibt)
 }
 

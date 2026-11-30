@@ -44,10 +44,12 @@ flutter/                 die App (Flutter, nur Android)
                          funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test,
                          kopplung_test (MTC1|K lesen, ungültige ablehnen, nur im Fenster koppeln),
                          nfc_leser_test (Rückfallnetz, Fokus zurück, Android-Teil),
-                         funk_schutz_test (nie offen funken, Kopplung mit Platz 0, Smart Position)
+                         funk_schutz_test (nie offen funken, Kopplung mit Platz 0, Smart Position),
+                         sicherheit_test (keine Android-Sicherung, Bau ohne liegenden GitHub-Schlüssel, Flutter fest, kein Kanal-Link)
   tool/patch_platforms.py  ergänzt den von `flutter create` erzeugten Android-Ordner (Rechte, Töne, Signatur,
-                         NFC-Rückfallnetz: Vordergrund-Zustellung, solange Sens vorne ist – kein Eintrag im Manifest)
-docs/                    funkformat.md (Kurzfassung), entscheidungen.md, logo/sens-logo.svg
+                         NFC-Rückfallnetz: Vordergrund-Zustellung, solange Sens vorne ist – kein Eintrag im Manifest,
+                         keine Android-Sicherung der App-Daten: Kopplung mit Schlüsseln bleibt auf dem Handy)
+docs/                    funkformat.md (Kurzfassung), entscheidungen.md, sicherheit-<datum>.md (Sicherheitsprüfungen: Befunde, offene Punkte), logo/sens-logo.svg
 keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
 ```
 
