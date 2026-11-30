@@ -56,6 +56,26 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Hauptbildschirm: Atemschutzgerät mit Kennung, Modell und Flasche groß neben dem Träger', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.6;
+    addTearDown(t.view.reset);
+    geraet.geraet = 'PA1';
+    geraet.modell = 'PSS 7000';
+    await t.pumpWidget(MaterialApp(theme: buildTheme(), home: const StartScreen()));
+    expect(find.text('ATEMSCHUTZGERÄT'), findsOneWidget);
+    expect(find.text('PA1'), findsOneWidget);
+    expect(find.textContaining('PSS 7000'), findsOneWidget);
+    // gleich groß wie die Träger-Kachel, in derselben Zeile
+    final traeger = t.getRect(find.ancestor(of: find.text('TRÄGER'), matching: find.byType(Material)).first);
+    final pa = t.getRect(find.ancestor(of: find.text('ATEMSCHUTZGERÄT'), matching: find.byType(Material)).first);
+    expect(pa.top, traeger.top);
+    expect(pa.height, traeger.height);
+    expect((pa.width - traeger.width).abs() < 1, isTrue);
+    expect(t.takeException(), isNull);
+    geraet.modell = '';
+  });
+
   testWidgets('Rückzug befohlen: Vollbild über jedem Bildschirm, weg erst mit „Verstanden“', (t) async {
     t.view.physicalSize = const Size(1080, 2400);
     t.view.devicePixelRatio = 2.6;

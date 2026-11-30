@@ -117,7 +117,11 @@ class _StartScreenState extends State<StartScreen> {
               child: ListenableBuilder(
                 listenable: Listenable.merge([geraet, funk]),
                 builder: (context, _) => ListView(padding: const EdgeInsets.all(12), children: [
-                  Zustaende(onPerson: _person, onFunk: () => zeigeVerbinden(context)),
+                  Zustaende(
+                    onPerson: _person,
+                    onFunk: () => zeigeVerbinden(context),
+                    onGeraet: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EinstellungenScreen())),
+                  ),
                   const SizedBox(height: 8),
                   _Kopplung(),
                   const SizedBox(height: 10),
