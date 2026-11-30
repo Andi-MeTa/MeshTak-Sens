@@ -1,5 +1,6 @@
 # Entscheidungen (neueste oben)
 
+- 30.11.2026: Sicherheitsprüfung vor dem nächsten Bau (docs/sicherheit-2026-11-30.md): keine Android-Sicherung der App-Daten (Kopplung mit Schlüsseln bleibt auf dem Handy), Bau ohne liegenden GitHub-Schlüssel und mit fester Flutter-Version 3.50.1; Release-Schlüssel, Prüfsumme im Funkformat und Entfernen des Internet-Rechts entscheidet Andi.
 - 30.11.2026: Hauptbildschirm zeigt oben zwei gleich große Kacheln Träger und Atemschutzgerät (Kennung groß, darunter Modell und Flasche; Antippen öffnet die Einstellungen), Funk und Überwachung stehen kleiner darunter (Andi: Gerät genauso präsent wie der Träger).
 - 29.11.2026: Funkformat TZA2 statt TZA1 (Andi: „aufs Minimum komprimiert“, MeshTak docs/atemschutz-funk.md): Datenpaket auf Port 256, Takt `D<druck>` je 30 s als Heartbeat (ohne Träger jeder 4. Takt), Sammelbake der Überwachung statt Einzelquittung, nur A/R/X/N werden bestätigt; Notsignal und Rückzug mit Vorrang (want_ack, Priorität ALERT). Sens sendet nur noch TZA2. Neu in Sens: Knopf „Notsignal senden“.
 - 29.11.2026: Nie im offenen Kanal funken (Andi): ungekoppelt sendet Sens nichts und richtet keinen Kanal ein; gekoppelt kommt der private Einsatzkanal aus der Kopplung (`kanal0`, MeshTak PR #123) auf Platz 0 mit Smart Position 3 Min./100 m; Entkoppeln leert Platz 7 und lässt Platz 0 stehen.

@@ -79,7 +79,7 @@ class _KoppelnSheetState extends State<KoppelnSheet> {
   Future<void> _entkoppeln() async {
     Navigator.pop(context);
     await funk.koppeln(null);
-    zeigeHinweis('Entkoppelt – Kanal 7 wieder offen (Standardschlüssel).');
+    zeigeHinweis('Entkoppelt – Kanal 7 geleert, Sens funkt nicht mehr.');
   }
 
   @override

@@ -1,6 +1,7 @@
 """Ergänzt den von `flutter create` erzeugten Android-Ordner von MeshTAK-Sens:
 Rechte (Bluetooth, NFC, Kamera für den Kopplungs-QR-Code, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“),
-NFC-Rückfallnetz (Kanal „sens/nfc“: Vordergrund-Zustellung, Fokus zurück), feste Signatur.
+NFC-Rückfallnetz (Kanal „sens/nfc“: Vordergrund-Zustellung, Fokus zurück), keine Android-Sicherung der App-Daten,
+feste Signatur.
 Vorbild: tool/patch_platforms.py in MeshTAK."""
 import glob, os, re
 
@@ -29,7 +30,30 @@ branch = os.environ.get('GITHUB_REF_NAME', 'main')
 suffix = '' if branch == 'main' else '.' + (re.sub(r'[^a-z0-9]', '', branch.lower()) or 'test')
 label = 'MeshTAK-Sens' if branch == 'main' else f'Sens {branch.split("/")[-1]}'[:30]
 m = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', m, count=1)
+# Keine Android-Sicherung der App-Daten (Sicherheitsprüfung 30.11., wie MeshTAK): Die Kopplung enthält die
+# Schlüssel für Kanal 7 und Platz 0 – sie darf weder in die Google-Cloud-Sicherung noch beim Umzug aufs neue Handy mit.
+if 'android:allowBackup' not in m:
+    m = m.replace('<application', '<application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/sens_keine_sicherung"', 1)
 open(mf, 'w', encoding='utf-8').write(m)
+os.makedirs('android/app/src/main/res/xml', exist_ok=True)
+open('android/app/src/main/res/xml/sens_keine_sicherung.xml', 'w', encoding='utf-8').write('''<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>
+''')
 
 # ---------- Töne und Vibration, NFC-Rückfallnetz ----------
 acts = glob.glob('android/app/src/main/kotlin/**/MainActivity.kt', recursive=True)
