@@ -29,18 +29,19 @@ flutter/                 die App (Flutter, nur Android)
   lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät, Kopplung K mit Einsatzkanal Platz 0), leser (nfc_manager, Android;
                          NfcDauer liest, solange Sens im Vordergrund ist, meldet den Lesemodus nach Rückkehr/Fokus neu an,
                          Rückfallnetz über Kanal „sens/nfc“), anwenden (was ein Scan bewirkt)
-  lib/ui/                theme (Design wie MeshTAK), start_screen (Hauptbildschirm), manometer (zum Drehen),
+  lib/ui/                theme (Design wie MeshTAK), symbole (eigene Symbole wie in MeshTAK: `Symbole.atemschutz` = Flasche + Vollmaske), start_screen (Hauptbildschirm), manometer (zum Drehen),
                          status_kopf (Warnungen + Kacheln: oben groß Träger und Atemschutzgerät mit Kennung/Modell/Flasche, darunter Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
                          hinweis (Hinweis-Streifen unter der Titelleiste),
                          rueckzug_alarm (Rückzug befohlen: Vollbild rot blinkend über allem, bis „Verstanden“),
                          koppeln_sheet („Mit Atemschutzüberwachung koppeln“: Schlüssel für Kanal 7 per NFC oder QR)
+  assets/fonts/          meshtak_symbole.ttf – Symbol-Schrift aus MeshTak (dort erzeugt mit tool/symbole.py, CC0), nur kopieren
   assets/icon/           App-Symbol (Vorschlag B „Funkwellen“), Vorlage docs/logo/sens-logo.svg
   test/                  format_test (Funkformat TZA2, Paket Port 256/Vorrang), chip_test (NFC-Chips, Flaschen), geraet_test (Veratmung,
                          Restdruck, Takt/Bake, Anmelden A/K, Vorrang, Wiederholen, Verbindung verloren, Befehle),
                          bedienung_test (Manometer drehen, Hauptbildschirm mit Warnung, Atemschutzgerät groß neben dem Träger),
                          chip_anwenden_test (Person/Gerät scannen, kein Selbst-Öffnen),
-                         symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design in pubspec.yaml),
+                         symbole_test (Symbol-Schrift wird mitgeliefert: uses-material-design + MeshTakSymbole in pubspec.yaml, nirgends Icons.masks),
                          funk_log_test (Logdatei, über Funk oder nur Bluetooth), wiederverbinden_test,
                          kopplung_test (MTC1|K lesen, ungültige ablehnen, nur im Fenster koppeln),
                          nfc_leser_test (Rückfallnetz, Fokus zurück, Android-Teil),
@@ -72,6 +73,8 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
   einen Chip – kein NFC-Eintrag im Manifest (`chip_anwenden_test` prüft das).
 - **Symbole:** `pubspec.yaml` braucht `flutter: uses-material-design: true`, sonst fehlen in der APK alle Icons
   (Android zeigt fremde Schriftzeichen). Nie entfernen – `symbole_test` prüft das.
+- **Atemschutz-Symbol:** immer `Symbole.atemschutz` (`ui/symbole.dart`), nie `Icons.masks` (FFP-Maske). Eigene
+  `IconData` nur in `ui/symbole.dart`; neue Symbole im MeshTak-Repo zeichnen und die Schrift hierher kopieren.
 - **Dateigröße:** unter ca. 400 Zeilen halten.
 
 ## Bauen und prüfen

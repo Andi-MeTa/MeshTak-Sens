@@ -3,7 +3,9 @@
 // So war es in der ersten Sens-APK (28.11.2026).
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtak_sens/ui/symbole.dart';
 
 void main() {
   test('pubspec.yaml bringt die Symbol-Schrift mit', () {
@@ -14,10 +16,33 @@ void main() {
     expect(abschnitt, contains('uses-material-design: true'));
   });
 
-  test('Nur Symbole aus der Material-Schrift (keine eigenen Codepunkte)', () {
+  test('Eigene IconData nur in ui/symbole.dart – deren Schrift liegt bei', () {
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      if (f.path.replaceAll('\\', '/').endsWith('ui/symbole.dart')) continue;
       final s = f.readAsStringSync();
-      expect(RegExp(r'IconData\(').hasMatch(s), isFalse, reason: '${f.path}: eigene IconData – Schrift wird evtl. nicht mitgeliefert');
+      expect(RegExp(r'IconData\(').hasMatch(s), isFalse, reason: '${f.path}: eigene IconData – bitte in ui/symbole.dart');
     }
+    final pub = File('pubspec.yaml').readAsStringSync();
+    expect(pub, contains('family: MeshTakSymbole'));
+    expect(pub, contains('asset: assets/fonts/meshtak_symbole.ttf'));
+    final ttf = File('assets/fonts/meshtak_symbole.ttf');
+    expect(ttf.existsSync(), isTrue);
+    expect(ttf.lengthSync(), greaterThan(200));
+  });
+
+  // Andi 03.12.: Atemschutz zeigt schweren Atemschutz (Flasche + Vollmaske) wie in MeshTAK, nicht die FFP-Maske.
+  test('Atemschutz-Symbol aus der eigenen Schrift, nirgends Icons.masks', () {
+    expect(Symbole.atemschutz.fontFamily, 'MeshTakSymbole');
+    expect(Symbole.atemschutz.codePoint, 0xE000);
+    final treffer = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (f.path.endsWith('.dart') && f.readAsStringSync().contains('Icons.masks')) treffer.add(f.path);
+    }
+    expect(treffer, isEmpty, reason: 'Statt Icons.masks bitte Symbole.atemschutz nehmen');
+  });
+
+  testWidgets('Atemschutz-Symbol lässt sich zeichnen', (t) async {
+    await t.pumpWidget(const MaterialApp(home: Center(child: Icon(Symbole.atemschutz, color: Color(0xFF14213D)))));
+    expect(find.byIcon(Symbole.atemschutz), findsOneWidget);
   });
 }

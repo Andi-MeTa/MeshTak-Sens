@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../pa/atmung.dart';
+import 'symbole.dart';
 import 'theme.dart';
 
 class Warnungen extends StatelessWidget {
@@ -128,7 +129,7 @@ class Zustaende extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: _Kachel(
-              icon: Icons.masks,
+              icon: Symbole.atemschutz,
               titel: 'Atemschutzgerät',
               text: g.geraet,
               unter: unterGeraet,
