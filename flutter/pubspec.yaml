@@ -37,3 +37,8 @@ flutter_launcher_icons:
 flutter:
   # bringt die Schrift mit den Symbolen (Icons) mit – fehlt sie, zeigt Android statt Symbolen fremde Schriftzeichen
   uses-material-design: true
+  # eigene Symbole (Atemschutz: Flasche + Vollmaske), dieselbe Schrift wie in MeshTAK
+  fonts:
+    - family: MeshTakSymbole
+      fonts:
+        - asset: assets/fonts/meshtak_symbole.ttf
