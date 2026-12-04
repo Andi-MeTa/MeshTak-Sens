@@ -57,6 +57,6 @@ void main() {
     final geraet = kopplungLesen(Chip.parse('MTC1|A|9c0d1e2f|PA-0815|Dräger|1x6.8/300|-|-'));
     expect(geraet.k, isNull);
     expect(geraet.fehler, contains('Geräte koppeln'));
-    expect(kopplungLesen(null, fehler: 'Kein MeshTAK-Chip.').fehler, 'Kein MeshTAK-Chip.');
+    expect(kopplungLesen(null, fehler: 'Kein BOSTAK-Chip.').fehler, 'Kein BOSTAK-Chip.');
   });
 }

@@ -78,7 +78,7 @@ jobs:
         run: |
           mkdir -p ~/.gradle && grep -q '^org.gradle.caching' ~/.gradle/gradle.properties 2>/dev/null || echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
           flutter build apk --release --target-platform "$ZIEL" --dart-define=SENS_BUILD=${{ github.run_number }}-${GITHUB_SHA::7}
-          cp build/app/outputs/flutter-apk/app-release.apk ../MeshTAK-Sens.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../BOSTAK-Sens.apk
       # Kein upload-artifact: die APK liegt im Release.
       - name: Als Release bereitstellen
         if: env.APK == 'true'
@@ -87,6 +87,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          if [ "$BRANCH" = "main" ]; then TAG=sens-aktuell; TITLE="MeshTAK-Sens – aktuelle Testversion"; else TAG="sens-${BRANCH//\//-}"; TITLE="MeshTAK-Sens – Testversion Zweig $BRANCH"; fi
+          if [ "$BRANCH" = "main" ]; then TAG=sens-aktuell; TITLE="BOSTAK-Sens – aktuelle Testversion"; else TAG="sens-${BRANCH//\//-}"; TITLE="BOSTAK-Sens – Testversion Zweig $BRANCH"; fi
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" MeshTAK-Sens.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "Automatisch gebaut aus Stand ${GITHUB_SHA::7} (Zweig $BRANCH). Auf dem Handy MeshTAK-Sens.apk antippen und installieren." --prerelease
+          gh release create "$TAG" BOSTAK-Sens.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "Automatisch gebaut aus Stand ${GITHUB_SHA::7} (Zweig $BRANCH). Auf dem Handy BOSTAK-Sens.apk antippen und installieren." --prerelease

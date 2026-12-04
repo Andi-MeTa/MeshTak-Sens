@@ -56,7 +56,7 @@ void main() {
 
   test('Andere Chips und Lesefehler', () {
     expect(chipAnwenden(scan('MTC1|S|3a4b5c6d|PG-07|Pegelsonde|THW|OV|Pegel|cm|250|300'), g).fehler, isTrue);
-    expect(chipAnwenden((chip: null, fehler: 'Kein MeshTAK-Chip.'), g).text, 'Kein MeshTAK-Chip.');
+    expect(chipAnwenden((chip: null, fehler: 'Kein BOSTAK-Chip.'), g).text, 'Kein BOSTAK-Chip.');
   });
 
   test('Sens öffnet sich nie durch einen Chip (kein NFC-Eintrag im Android-Manifest)', () {

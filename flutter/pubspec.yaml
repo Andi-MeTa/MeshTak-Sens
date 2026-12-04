@@ -1,5 +1,5 @@
 name: meshtak_sens
-description: "MeshTAK-Sens – Atemschutzgerät-Simulator über Meshtastic"
+description: "BOSTAK-Sens – Atemschutzgerät-Simulator über Meshtastic"
 publish_to: 'none'
 version: 0.1.0+1
 

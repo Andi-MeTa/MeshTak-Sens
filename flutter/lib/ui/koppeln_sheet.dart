@@ -128,7 +128,7 @@ class _KoppelnSheetState extends State<KoppelnSheet> {
               k.mitEinsatzkanal
                   ? 'Einsatzkanal „${k.kanal0}“ auf Platz 0: Standort und Akku des Funkgeräts gehen nur verschlüsselt raus.'
                   : 'Kein Einsatzkanal mitgegeben: Platz 0 bleibt, wie er ist. Ist er offen, geht der Standort des Funkgeräts offen raus. '
-                      'Mit einer neueren MeshTAK-Version neu koppeln.',
+                      'Mit einer neueren BOSTAK-Version neu koppeln.',
               style: TextStyle(color: k.mitEinsatzkanal ? muted : ink)),
           const SizedBox(height: 8),
           OkKnopf(onPressed: _entkoppeln, text: 'Entkoppeln', icon: Icons.lock_open, gefahr: true),

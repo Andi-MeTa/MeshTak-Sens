@@ -1,9 +1,12 @@
-# MeshTAK-Sens – Hinweise für die Weiterentwicklung (zuerst lesen)
+# BOSTAK-Sens – Hinweise für die Weiterentwicklung (zuerst lesen)
 
-Privates Open-Source-Projekt (unkommerziell), Schwester-App von MeshTAK (Repo `Andi-MeTa/MeshTak`).
+Privates Open-Source-Projekt (unkommerziell), Schwester-App von BOSTAK (Repo `Andi-MeTa/MeshTak`).
+Früher hießen die Apps MeshTAK und MeshTAK-Sens (umbenannt 04.12.2026). Im Code bleiben interne Namen wie
+`meshtak_sens` (Paket, App-Kennung `de.tzx.meshtak_sens`), `MeshTakSymbole`, Kanal „MTAK-PA“ und `application/vnd.meshtak` –
+sie gehören zum Format bzw. zur Installation und ändern sich nur mit MeshTak/BOSTAK gemeinsam.
 Sens simuliert einen **Pressluftatmer** (Atemschutzgerät): Druck am Manometer, Veratmung im Zeitraffer,
 Restdruckwarnung bei 55 bar. Es meldet Druck (als Heartbeat je Takt), Rückzug und Notsignal über **Meshtastic (Kanal 7)** an die
-Atemschutzüberwachung in MeshTAK. Anmelden mit dem NFC-Chip „Person“ (nur Atemschutzgeräteträger).
+Atemschutzüberwachung in BOSTAK. Anmelden mit dem NFC-Chip „Person“ (nur Atemschutzgeräteträger).
 Der Nutzer baut nicht selbst: Jede Änderung wird über GitHub Actions gebaut, er lädt die APK aus dem Release.
 
 ## Wo was liegt
@@ -19,7 +22,7 @@ flutter/                 die App (Flutter, nur Android)
                          Anmelden A → K mit Platz, Takt D/d aus der Sammelbake, Ereignisse bis Q, Notsignal/Rückzug mit Vorrang,
                          Selbstheilung, „Verbindung verloren“ nach 3 Takten + 15 s, Befehle),
                          signal_android (Töne/Vibration über Kanal „sens/signal“)
-  lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus MeshTAK),
+  lib/mesh/              Meshtastic über Bluetooth: pb, meshtastic, ble_link (übernommen aus BOSTAK),
                          funk (Kanal 7 „MTAK-PA“ hart einrichten, nur gekoppelt mit Schlüssel der Überwachung, Senden auf Port 256 mit 2,5 s Abstand,
                          Vorrang vorn in der Warteschlange, Sendezeit-Limit melden, Empfang),
                          funk_schutz (nie offen funken: offene Schlüssel erkennen, ungekoppelt nichts, Einsatzkanal auf
@@ -29,7 +32,7 @@ flutter/                 die App (Flutter, nur Android)
   lib/nfc/               chip (Format MTC1: Person mit Merkmal AGT, Atemschutzgerät, Kopplung K mit Einsatzkanal Platz 0), leser (nfc_manager, Android;
                          NfcDauer liest, solange Sens im Vordergrund ist, meldet den Lesemodus nach Rückkehr/Fokus neu an,
                          Rückfallnetz über Kanal „sens/nfc“), anwenden (was ein Scan bewirkt)
-  lib/ui/                theme (Design wie MeshTAK), symbole (eigene Symbole wie in MeshTAK: `Symbole.atemschutz` = Flasche + Vollmaske), start_screen (Hauptbildschirm), manometer (zum Drehen),
+  lib/ui/                theme (Design wie BOSTAK), symbole (eigene Symbole wie in BOSTAK: `Symbole.atemschutz` = Flasche + Vollmaske), start_screen (Hauptbildschirm), manometer (zum Drehen),
                          status_kopf (Warnungen + Kacheln: oben groß Träger und Atemschutzgerät mit Kennung/Modell/Flasche, darunter Funk/Überwachung), anmelden_sheet (NFC-Chip,
                          „Üben ohne Chip“), verbinden_sheet (Funkgerät), einstellungen_screen, protokoll_screen,
                          hinweis (Hinweis-Streifen unter der Titelleiste),
@@ -81,7 +84,7 @@ keystore/                feste Test-Signatur (Updates ohne Neuinstallation)
 
 - Push mit Änderung unter `flutter/` → GitHub Actions (`.github/workflows/flutter.yml`): **nur prüfen**
   (`flutter analyze`, `flutter test`) – auch auf **main**. Ein Merge baut keine APK.
-- **APK nur gesammelt:** „Run workflow“ (Häkchen APK) auf main → Release **sens-aktuell**. Das löst der
+- **APK nur gesammelt:** „Run workflow“ (Häkchen APK) auf main → Release **sens-aktuell** mit `BOSTAK-Sens.apk`. Das löst der
   Koordinator für eine neue Beta aus, nicht ein Thread. „[apk]“ in der Commit-Nachricht nur, wenn Andi es
   ausdrücklich will (Zweig → Release **sens-<zweig>**, eigene App-Kennung „Sens <Zweig>“).
   Gelöschter Zweig → `release-cleanup.yml` löscht das Release.

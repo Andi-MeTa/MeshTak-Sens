@@ -1,4 +1,4 @@
-"""Ergänzt den von `flutter create` erzeugten Android-Ordner von MeshTAK-Sens:
+"""Ergänzt den von `flutter create` erzeugten Android-Ordner von BOSTAK-Sens:
 Rechte (Bluetooth, NFC, Kamera für den Kopplungs-QR-Code, Vibration), App-Name, Töne/Vibration (Kanal „sens/signal“),
 NFC-Rückfallnetz (Kanal „sens/nfc“: Vordergrund-Zustellung, Fokus zurück), keine Android-Sicherung der App-Daten,
 feste Signatur.
@@ -28,7 +28,7 @@ if 'BLUETOOTH_CONNECT' not in m:
 # Zweige außer main: eigener Name und eigene App-Kennung – so laufen beide Versionen nebeneinander
 branch = os.environ.get('GITHUB_REF_NAME', 'main')
 suffix = '' if branch == 'main' else '.' + (re.sub(r'[^a-z0-9]', '', branch.lower()) or 'test')
-label = 'MeshTAK-Sens' if branch == 'main' else f'Sens {branch.split("/")[-1]}'[:30]
+label = 'BOSTAK-Sens' if branch == 'main' else f'Sens {branch.split("/")[-1]}'[:30]
 m = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', m, count=1)
 # Keine Android-Sicherung der App-Daten (Sicherheitsprüfung 30.11., wie MeshTAK): Die Kopplung enthält die
 # Schlüssel für Kanal 7 und Platz 0 – sie darf weder in die Google-Cloud-Sicherung noch beim Umzug aufs neue Handy mit.
@@ -200,7 +200,7 @@ for g in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
               else '\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n')
     if 'sens-debug.keystore' not in s and os.path.exists(ks):
         s += (f'''
-// MeshTAK-Sens: feste Signatur aus dem Repository (nur für Tests) – Updates ohne Neuinstallation
+// BOSTAK-Sens: feste Signatur aus dem Repository (nur für Tests) – Updates ohne Neuinstallation
 android {{
     signingConfigs {{
         getByName("debug") {{

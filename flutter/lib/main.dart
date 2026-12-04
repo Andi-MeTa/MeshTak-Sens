@@ -1,5 +1,5 @@
-// MeshTAK-Sens – simuliert einen Pressluftatmer und meldet Druck und Rückzug über Meshtastic (Kanal 7)
-// an die Atemschutzüberwachung in MeshTAK.
+// BOSTAK-Sens – simuliert einen Pressluftatmer und meldet Druck und Rückzug über Meshtastic (Kanal 7)
+// an die Atemschutzüberwachung in BOSTAK.
 import 'package:flutter/material.dart';
 
 import 'app.dart';
@@ -17,7 +17,7 @@ class SensApp extends StatelessWidget {
   const SensApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'MeshTAK-Sens',
+        title: 'BOSTAK-Sens',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         // Systemleiste des Handys verdeckt nichts

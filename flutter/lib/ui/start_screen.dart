@@ -104,7 +104,7 @@ class _StartScreenState extends State<StartScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('MeshTAK-Sens'),
+          title: const Text('BOSTAK-Sens'),
           actions: [
             IconButton(tooltip: 'Funk-Protokoll', icon: const Icon(Icons.receipt_long), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProtokollScreen()))),
             IconButton(tooltip: 'Einstellungen', icon: const Icon(Icons.settings), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EinstellungenScreen()))),

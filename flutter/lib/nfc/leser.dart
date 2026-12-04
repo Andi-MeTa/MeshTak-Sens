@@ -27,7 +27,7 @@ typedef Scan = ({Chip? chip, String? fehler});
 /// Einträge (Medientyp + Inhalt) eines Chips → Scan
 Scan scanAus(Iterable<({String typ, List<int> inhalt})> eintraege) {
   final c = Chip.ausNdef(eintraege);
-  return c == null ? (chip: null, fehler: 'Kein MeshTAK-Chip.') : (chip: c, fehler: null);
+  return c == null ? (chip: null, fehler: 'Kein BOSTAK-Chip.') : (chip: c, fehler: null);
 }
 
 class NfcLeser {

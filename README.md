@@ -1,7 +1,9 @@
-# MeshTAK-Sens
+# BOSTAK-Sens
+
+Früher „MeshTAK-Sens“. Die Hauptapp heißt jetzt **BOSTAK** (BOS Team Awareness Kit).
 
 Ein **Atemschutzgerät-Simulator** für das Handy. Sens tut so, als wäre es ein Pressluftatmer, und meldet sich per
-Meshtastic-Funk bei der **Atemschutzüberwachung** in [MeshTAK](https://github.com/Andi-MeTa/MeshTak).
+Meshtastic-Funk bei der **Atemschutzüberwachung** in [BOSTAK](https://github.com/Andi-MeTa/MeshTak).
 Gedacht zum Üben und Vorführen – kein Ersatz für echte Geräte oder die vorgeschriebene Überwachung.
 
 ## Was Sens kann
@@ -19,7 +21,7 @@ Gedacht zum Üben und Vorführen – kein Ersatz für echte Geräte oder die vor
 
 ## So geht's
 
-1. APK aus dem Release **sens-aktuell** laden und installieren (wird gesammelt für neue Betas gebaut).
+1. `BOSTAK-Sens.apk` aus dem Release **sens-aktuell** laden und installieren (wird gesammelt für neue Betas gebaut).
 2. Meshtastic-Funkgerät einschalten, in Sens auf „Funk“ tippen und verbinden. Sens richtet **Kanal 7** („MTAK-PA“)
    selbst ein – war der Platz belegt, wird er überschrieben.
 3. Auf „Träger“ tippen und den Personen-Chip an die Rückseite halten.

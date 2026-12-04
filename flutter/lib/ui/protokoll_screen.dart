@@ -24,7 +24,7 @@ class ProtokollScreen extends StatelessWidget {
       zeigeHinweis('Die Logdatei ist noch leer.');
       return;
     }
-    await SharePlus.instance.share(ShareParams(files: dateien, subject: 'MeshTAK-Sens Funk-Logdatei'));
+    await SharePlus.instance.share(ShareParams(files: dateien, subject: 'BOSTAK-Sens Funk-Logdatei'));
   }
 
   Future<void> _leeren(BuildContext context) async {
